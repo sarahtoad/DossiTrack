@@ -392,6 +392,15 @@ Cette commande enchaîne 3 étapes :
 
 Comptez **3 à 5 minutes**, et environ **155 Mo** par fichier (voir [Limites connues](#17-limites-connues) pour comprendre pourquoi).
 
+> **En cas d'erreur NSIS `Internal compiler error #12345: error creating mmap` ou `WebAssembly.Memory()` :** le disque `C:` manque de place (cache `electron-builder` et `%TEMP%`). Libérez de l'espace, ou redirigez le build vers un disque qui en a (exemple en PowerShell) :
+>
+> ```powershell
+> $env:TEMP = "E:\dossitrack-build\tmp"
+> $env:TMP = "E:\dossitrack-build\tmp"
+> $env:ELECTRON_BUILDER_CACHE = "E:\dossitrack-build\cache"
+> npm run dist
+> ```
+
 ### Avant de livrer
 
 ```bash

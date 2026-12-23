@@ -43,6 +43,55 @@ function encoderPng(rgba, largeur, hauteur) {
   ]);
 }
 
+function encoderBmp(rgba, source, taille) {
+  const reduit = reduire(rgba, source, taille);
+  const entete = Buffer.alloc(40);
+  entete.writeUInt32LE(40, 0);
+  entete.writeInt32LE(taille, 4);
+  entete.writeInt32LE(taille * 2, 8);
+  entete.writeUInt16LE(1, 12);
+  entete.writeUInt16LE(32, 14);
+  entete.writeUInt32LE(taille * taille * 4, 20);
+  const xor = Buffer.alloc(taille * taille * 4);
+  const masqueLigne = Math.ceil(taille / 32) * 4;
+  const and = Buffer.alloc(masqueLigne * taille);
+  for (let y = 0; y < taille; y += 1) {
+    const ySource = taille - 1 - y;
+    for (let x = 0; x < taille; x += 1) {
+      const s = (ySource * taille + x) * 4;
+      const d = (y * taille + x) * 4;
+      xor[d] = reduit[s + 2];
+      xor[d + 1] = reduit[s + 1];
+      xor[d + 2] = reduit[s];
+      xor[d + 3] = reduit[s + 3];
+      if (reduit[s + 3] < 128) and[y * masqueLigne + Math.floor(x / 8)] |= 0x80 >> (x % 8);
+    }
+  }
+  return Buffer.concat([entete, xor, and]);
+}
+
+function encoderIco(rgba, taille) {
+  const tailles = [16, 32, 48, 256];
+  const images = tailles.map((t) => encoderBmp(rgba, taille, t));
+  const entete = Buffer.alloc(6 + 16 * images.length);
+  entete.writeUInt16LE(0, 0);
+  entete.writeUInt16LE(1, 2);
+  entete.writeUInt16LE(images.length, 4);
+  let offset = entete.length;
+  images.forEach((image, i) => {
+    const p = 6 + 16 * i;
+    const dimension = tailles[i] === 256 ? 0 : tailles[i];
+    entete.writeUInt8(dimension, p);
+    entete.writeUInt8(dimension, p + 1);
+    entete.writeUInt16LE(1, p + 4);
+    entete.writeUInt16LE(32, p + 6);
+    entete.writeUInt32LE(image.length, p + 8);
+    entete.writeUInt32LE(offset, p + 12);
+    offset += image.length;
+  });
+  return Buffer.concat([entete, ...images]);
+}
+
 function melanger(fond, dessus, alpha) {
   return [
     Math.round(fond[0] + (dessus[0] - fond[0]) * alpha),
@@ -132,7 +181,11 @@ function reduire(pixels, grand, taille) {
   return sortie;
 }
 
+const pixels = dessiner();
 const destination = path.join(__dirname, "..", "build", "icon.png");
 fs.mkdirSync(path.dirname(destination), { recursive: true });
-fs.writeFileSync(destination, encoderPng(dessiner(), TAILLE, TAILLE));
+fs.writeFileSync(destination, encoderPng(pixels, TAILLE, TAILLE));
+const ico = path.join(__dirname, "..", "build", "icon.ico");
+fs.writeFileSync(ico, encoderIco(pixels, TAILLE));
 console.log(`Icone generee : ${destination}`);
+console.log(`Icone Windows : ${ico}`);
