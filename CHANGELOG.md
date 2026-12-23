@@ -5,6 +5,7 @@ Format : Keep a Changelog 1.1.0, versioning sémantique.
 ## [Unreleased]
 
 - Documentation GitHub enrichie : `docs/CONFIGURATION_GUIDE.md`, `docs/API.md`, `docs/ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md` et templates d'issues/PR.
+- Section « Installation » corrigée et détaillée : téléchargement depuis les Releases, installateur NSIS, version portable, test `win-unpacked`, build depuis les sources, mise à jour et désinstallation.
 
 ## [1.0.0] — 2026-10-02
 

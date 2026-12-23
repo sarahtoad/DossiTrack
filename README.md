@@ -168,23 +168,64 @@ L'application est composée de trois morceaux qui travaillent ensemble :
 
 ## 3. Installation
 
-### Pour l'utilisateur final (aucune compétence technique requise)
+### 3.1. Installer sur un PC Windows (utilisateur final)
 
-1. Copier `DossiTrack-Setup-1.0.0.exe` sur le PC.
-2. Double-cliquer dessus.
-3. Accepter l'installation (aucune option à changer).
-4. L'application apparaît dans le menu **Démarrer**.
+Aucune compétence technique n'est requise. Deux fichiers sont proposés sur la page [Releases](https://github.com/sarahtoad/DossiTrack/releases) du dépôt :
 
-L'application **ne supprime pas vos données** lors d'une réinstallation : la base et les fichiers restent dans `%APPDATA%\DossiTrack`.
+| Fichier | À choisir quand… | Comportement |
+|---|---|---|
+| `DossiTrack-Setup-1.0.0.exe` | **Recommandé** : installation classique | Assistant d'installation, raccourcis **Bureau** et **Menu Démarrer** (`DossiTrack`), désinstallation depuis « Ajouter ou supprimer des programmes » |
+| `DossiTrack-Portable-1.0.0.exe` | Pas de droit d'installation, usage sur clé USB | Aucune installation : on double-clique directement sur l'exécutable |
 
-### Pour le développeur
+> **Si la page Releases ne propose pas encore de fichier :** l'application n'a pas encore été publiée. Compilez l'installateur depuis les sources (voir [§ 8](#8-construire-les-exécutables)), puis utilisez le fichier `dist\DossiTrack-Setup-1.0.0.exe` en suivant la procédure ci-dessous.
 
-Installer **Node.js 26 LTS** depuis [nodejs.org](https://nodejs.org), puis à la racine du projet :
+#### Procédure avec l'installateur (`DossiTrack-Setup-*.exe`)
+
+1. Téléchargez `DossiTrack-Setup-1.0.0.exe` depuis la dernière release GitHub.
+2. Double-cliquez sur le fichier.
+3. Si Windows affiche **« Windows a protégé votre PC »** (application non signée) : cliquez sur **« Plus d'informations »** puis **« Exécuter quand même »**.
+4. Dans l'assistant :
+   - choisissez le dossier d'installation (par défaut `%LOCALAPPDATA%\Programs\DossiTrack`) ;
+   - laissez les raccourcis **Bureau** et **Menu Démarrer** activés ;
+   - cliquez sur **Installer**, puis **Terminer**.
+5. Lancez **DossiTrack** depuis le Bureau ou le menu Démarrer.
+
+Au premier démarrage, les **12 migrations** sont appliquées automatiquement et le dossier de données est créé dans `%APPDATA%\DossiTrack\data`. Aucun serveur, ni compte, ni connexion Internet n'est nécessaire.
+
+#### Procédure avec la version portable (`DossiTrack-Portable-*.exe`)
+
+1. Téléchargez `DossiTrack-Portable-1.0.0.exe` et copiez-le où vous voulez (ex. clé USB).
+2. Double-cliquez pour lancer : aucune installation, aucun assistant.
+3. **Attention :** la version portable emporte le *programme*, pas les *données*. Celles-ci restent dans `%APPDATA%\DossiTrack\data` du poste utilisé (voir [§ 5](#5-où-sont-mes-données-)).
+
+#### Tester sans installer (développement / vérification)
+
+Si vous utilisez `npm run dist:rapide`, le dossier `dist\win-unpacked\` contient `DossiTrack.exe`, directement exécutable sans installation. Ce mode sert à **vérifier le paquet** : il ne remplace pas l'installateur pour distribuer l'application.
+
+#### Réinstaller, désinstaller, mettre à jour
+
+- **Réinstallation / mise à jour :** fermez DossiTrack, puis relancez le nouvel installateur par-dessus l'ancien. Les données sont conservées et les nouvelles migrations s'appliquent au démarrage.
+- **Désinstallation :** via « Ajouter ou supprimer des programmes » → **DossiTrack** → *Désinstaller*. `deleteAppDataOnUninstall: false` : **les données ne sont pas supprimées** (`%APPDATA%\DossiTrack` reste intact). Pour effacer complètement l'application et vos données, supprimez manuellement `%APPDATA%\DossiTrack` après désinstallation.
+
+### 3.2. Installer depuis les sources (développeur)
+
+Prérequis : **Windows 10 / 11 (x64)**, **Node.js récent (20+, validé avec Node 26)** et npm.
 
 ```bash
-npm install          # dépendances de l'application de bureau
+git clone <URL_DU_DEPOT>
+cd dossitrack
+npm install                                   # dépendances Electron / electron-builder
 cd backend  && npm install && npx prisma generate
 cd ../frontend && npm install
+cd ..
+npm start                                     # lance l'application de bureau complète
+```
+
+Pour obtenir les exécutables installables à partir de ce checkout :
+
+```bash
+npm run verifier    # contrôle migrations, icône et démarrage du paquet
+npm run dist        # génère dist\DossiTrack-Setup-1.0.0.exe et dist\DossiTrack-Portable-1.0.0.exe
 ```
 
 ---
@@ -320,6 +361,7 @@ Ouvre la fenêtre Electron, qui démarre le serveur tout seul et affiche l'inter
 | `cd frontend && npm run build` | Compile l'interface pour la production |
 | `cd frontend && npm run lint` | Vérifie le code de l'interface |
 | `npm run verifier` | Contrôle les migrations, l'icône et le paquet de production |
+| `npm run dist:rapide` | Génère uniquement `dist\win-unpacked\DossiTrack.exe` (test, sans installateur) |
 
 ---
 
@@ -345,6 +387,8 @@ Cette commande enchaîne 3 étapes :
 |---|---|
 | `DossiTrack-Setup-1.0.0.exe` | L'installateur, à distribuer |
 | `DossiTrack-Portable-1.0.0.exe` | Sans installation, à lancer d'une clé USB |
+
+`dist\win-unpacked\` est aussi généré : c'est le programme décompressé (`DossiTrack.exe`) pour test rapide, **pas un installateur**. Pour obtenir les deux `.exe` distribuables, utilisez bien `npm run dist` (et non `npm run dist:rapide`).
 
 Comptez **3 à 5 minutes**, et environ **155 Mo** par fichier (voir [Limites connues](#17-limites-connues) pour comprendre pourquoi).
 
