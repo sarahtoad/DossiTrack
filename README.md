@@ -1,42 +1,61 @@
 # DossiTrack
 
-Application de bureau de gestion documentaire et de suivi du parc informatique.
+Application de bureau Windows pour la gestion documentaire, les interventions techniques et le suivi du parc informatique.
 
-Elle remplace les fichiers Excel et les dossiers papier : états de besoin, demandes de domaine, fiches d'intervention, fiches de formatage, inventaire des ordinateurs et fichier du personnel.
+> Données 100 % locales (SQLite) — aucune connexion Internet, aucun serveur à installer, aucune base de données externe.
 
-L'application est **locale** : chaque PC garde ses propres données, dans son profil Windows (voir [Où sont mes données ?](#5-où-sont-mes-données-)).
-
-| | |
-|---|---|
-| **Version** | 1.0.0 |
-| **Base de données** | SQLite (fichier unique, 22 tables) |
-| **Application** | Windows 10 / 11, installation en un clic |
-| **Installation** | `dist\DossiTrack-Setup-1.0.0.exe` |
-| **Version portable** | `dist\DossiTrack-Portable-1.0.0.exe` |
-
----
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2563eb)
+![Version](https://img.shields.io/badge/version-1.0.0-0f766e)
+![License](https://img.shields.io/badge/license-MIT-475569)
+![Electron](https://img.shields.io/badge/Electron-44-47848f)
+![React](https://img.shields.io/badge/React-19-149eca)
+![Prisma](https://img.shields.io/badge/Prisma-7-2d3748)
 
 ## Sommaire
 
-1. [Ce que fait l'application](#1-ce-que-fait-lapplication)
-2. [Vue d'ensemble en 30 secondes](#2-vue-densemble-en-30-secondes)
-3. [Installation](#3-installation)
-4. [Premiers pas avec l'application](#4-premiers-pas-avec-lapplication)
-5. [Où sont mes données ?](#5-où-sont-mes-données-)
-6. [Structure du projet](#6-structure-du-projet)
-7. [Lancer en développement](#7-lancer-en-développement)
-8. [Construire les exécutables](#8-construire-les-exécutables)
-9. [Déployer sur les autres PC](#9-déployer-sur-les-autres-pc)
-10. [Guide utilisateur](#10-guide-utilisateur)
-11. [Architecture technique](#11-architecture-technique)
-12. [La base de données](#12-la-base-de-données)
-13. [L'API](#13-lapi)
-14. [Le frontend](#14-le-frontend)
-15. [Règles métier](#15-règles-métier)
-16. [Dépannage](#16-dépannage)
-17. [Limites connues](#17-limites-connues)
+- [Aperçu](#aperçu)
+- [Fonctionnalités](#1-ce-que-fait-lapplication)
+- [Installation](#3-installation)
+- [Démarrage rapide](#4-premiers-pas-avec-lapplication)
+- [Données et sauvegarde](#5-où-sont-mes-données-)
+- [Configuration des documents](#configuration-des-documents)
+- [Développement](#7-lancer-en-développement)
+- [Build & distribution](#8-construire-les-exécutables)
+- [Architecture](#11-architecture-technique)
+- [Base de données](#12-la-base-de-données)
+- [API](#13-lapi)
+- [Dépannage](#16-dépannage)
+- [Contribution](#contribution)
+- [Sécurité](#sécurité)
+- [Licence](#licence)
 
----
+### Documentation complémentaire
+
+- [Guide de configuration des documents](docs/CONFIGURATION_GUIDE.md) — types, champs, relations, validation et exemples pas à pas.
+- [Référence de l'API REST](docs/API.md) — endpoints, payloads, codes d'erreur et exemples `curl`.
+- [Architecture technique](docs/ARCHITECTURE.md) — processus Electron/Express, chemins, migrations, packaging.
+- [Guide de contribution](CONTRIBUTING.md) · [Historique des versions](CHANGELOG.md) · [Politique de sécurité](SECURITY.md) · [Licence MIT](LICENSE)
+
+## Aperçu
+
+DossiTrack remplace les fichiers Excel et les dossiers papier pour :
+
+- les **états de besoin** et **demandes de domaine** ;
+- les **fiches d'intervention** et de **formatage** ;
+- l'**inventaire des ordinateurs** et les **affectations** ;
+- le **fichier du personnel** et les **motifs** ;
+- des **types de documents personnalisés** (champs + relations configurables).
+
+| Élément | Détail |
+|---|---|
+| **Version** | 1.0.0 |
+| **Plateforme** | Windows 10 / 11 (x64) |
+| **Base de données** | SQLite (fichier unique, 22 tables, 12 migrations) |
+| **Installateur** | `dist\DossiTrack-Setup-1.0.0.exe` |
+| **Portable** | `dist\DossiTrack-Portable-1.0.0.exe` |
+| **Licence** | [MIT](LICENSE) |
+
+> **Captures d'écran :** ajoutez vos captures dans `docs/screenshots/` (tableau de bord, documents, configuration, fiche d'intervention) et référencez-les ici.
 
 ## 1. Ce que fait l'application
 
@@ -109,7 +128,7 @@ Le menu `Configuration` permet de créer et gérer sans code :
 - **Champs personnalisés** par type : libellé, clé générée automatiquement, type de valeur, liste d'options, caractère obligatoire, ordre d'affichage.
 - **Relations entre types** : type source, type cible, libellé, sens (unidirectionnel ou bidirectionnel), cardinalité (un seul lien ou plusieurs).
 
-Un type inactif ne peut plus être utilisé pour créer de nouveaux documents ; les documents existants restent consultables. La suppression d'un type utilisé est refusée : il faut le désactiver.
+Un type inactif ne peut plus être utilisé pour créer de nouveaux documents ; les documents existants restent consultables. Supprimer un type détache ses documents (ils deviennent « sans type ») et efface ses champs et valeurs : pour conserver l'historique, préférez désactiver le type.
 
 Pour créer un document personnalisé : `Nouveau document` → `Document personnalisé`, ou directement `Document personnalisé` dans la barre latérale. Les champs et les liens sont également modifiables depuis la fiche du document.
 
@@ -644,7 +663,7 @@ Le serveur répond en JSON. Toutes les requêtes sont relatives à `/api`.
 | `GET` | `/api/document-types` | Liste des types (filtre `actif`), avec champs et compteurs |
 | `POST` | `/api/document-types` | Crée un type (champs initiaux possibles) |
 | `PATCH` | `/api/document-types/:id` | Modifie un type (nom, description, couleur, actif) |
-| `DELETE` | `/api/document-types/:id` | Supprime un type non utilisé |
+| `DELETE` | `/api/document-types/:id` | Supprime un type (documents détachés, champs et valeurs supprimés) |
 | `POST` | `/api/document-types/:id/champs` | Ajoute un champ à un type |
 | `PATCH` | `/api/champs/:id` | Modifie un champ |
 | `DELETE` | `/api/champs/:id` | Supprime un champ et ses valeurs |
@@ -881,3 +900,34 @@ Ce n'est pas un bug. `better-sqlite3` est compilé pour Node.js et ne fonctionne
 ---
 
 *Documentation établie sur la version 1.0.0. À mettre à jour à chaque version majeure.*
+---
+
+## Contribution
+
+Les contributions sont les bienvenues.
+
+1. Forkez le dépôt et créez une branche : `git checkout -b feat/ma-fonctionnalite`.
+2. Installez les dépendances (`npm install` à la racine, `backend/`, `frontend/`).
+3. Générez le client Prisma : `cd backend && npx prisma generate`.
+4. Faites vos changements (voir [Ajouter une migration](#ajouter-une-migration) pour le schéma).
+5. Vérifiez avant PR :
+   - `cd frontend && npm run build`
+   - `node scripts/check-migrations.cjs` (depuis la racine)
+   - `npm run verifier` (avant packaging)
+6. Ouvrez une Pull Request avec une description claire du besoin et du comportement.
+
+Conventions :
+- Pas de secrets dans le code ou les commits (`.env`, `dev.db`, `uploads/` sont ignorés).
+- Préserver la compatibilité des migrations existantes (ne jamais modifier une migration appliquée).
+- Garder l'application 100 % locale / hors-ligne par défaut.
+
+## Sécurité
+
+- L'application est conçue pour un usage **local** sur un poste Windows. Elle n'embarque pas d'authentification ni de contrôle d'accès réseau.
+- Ne pas exposer le serveur local sur un réseau non fiable.
+- Ne pas commiter `backend/.env`, `backend/dev.db`, ni le dossier `uploads/`.
+- Pour signaler une vulnérabilité, évitez un ticket public contenant des détails exploitables : contactez les mainteneurs en privé, ou ouvrez un issue minimal demandant un canal privé.
+
+## Licence
+
+Distribué sous licence [MIT](LICENSE). Voir le fichier `LICENSE`.

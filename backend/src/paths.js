@@ -8,6 +8,7 @@ function dataDir() {
 }
 
 function uploadsDir() {
+  if (process.env.APP_DATA_DIR) return path.join(process.env.APP_DATA_DIR, "data", "uploads");
   return path.join(dataDir(), "uploads");
 }
 
