@@ -1,0 +1,14 @@
+﻿node_modules/
+dist/
+build/app/
+backend/build/
+backend/node_modules/
+frontend/node_modules/
+backend/dev.db
+backend/dev.db-shm
+backend/dev.db-wal
+backend/.env
+uploads/
+backend/uploads/
+*.log
+.DS_Store

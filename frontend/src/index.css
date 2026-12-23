@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+html {
+  font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  @apply bg-slate-100 text-slate-800 antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded bg-slate-300;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

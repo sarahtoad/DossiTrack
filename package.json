@@ -1,0 +1,85 @@
+{
+  "name": "document-manager",
+  "productName": "Gestion Documentaire",
+  "version": "1.0.0",
+  "description": "Desktop app for document, intervention, employee, and computer management.",
+  "main": "main.js",
+  "author": "Your Name",
+  "copyright": "Copyright (c) 2026",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/make-icon.js",
+    "stage": "node scripts/build-app.js",
+    "verifier": "node scripts/check-migrations.cjs && node scripts/check-icon.js && node scripts/check-staged.js",
+    "dist": "npm run icon && npm run stage && electron-builder --win --x64",
+    "dist:rapide": "npm run icon && npm run stage && electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^44.4.5",
+    "electron-builder": "^26.0.12"
+  },
+  "allowScripts": {
+    "electron@44.4.5": true,
+    "electron-winstaller@5.4.0": true
+  },
+  "build": {
+    "copyright": "Copyright (c) DSTSR",
+    "appId": "com.example.documentmanager",
+    "productName": "Gestion Documentaire",
+    "asar": true,
+    "npmRebuild": false,
+    "buildDependenciesFromSource": false,
+    "compression": "normal",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/app",
+        "to": ".",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Gestion-Documentaire-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Gestion Documentaire",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Gestion-Documentaire-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Gestion-Documentaire-Portable-${version}.${ext}"
+    }
+  }
+}

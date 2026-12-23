@@ -1,0 +1,602 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// =========================
+// ENUMS
+// =========================
+
+enum TypeDocument {
+  ARRIVEE
+  DEPART
+}
+
+enum Division {
+  DPAN
+  DSTSR
+  DMT
+  DAG
+  DMG
+  DFC
+  DDA
+  DRHF
+  DSNR
+  DR
+  DTC
+  DEQM
+  DGPMN
+}
+
+enum TypeSignatureIntervention {
+  INTERVENANT
+  UTILISATEUR
+  CHEF_DEP_MAINTENANCE
+}
+
+enum TypeSignatureFormatage {
+  RSSI
+  INTERVENANT
+  UTILISATEUR
+}
+
+enum StatutDocument {
+  EN_COURS
+  TRAITER
+  REFUSER
+}
+
+enum TypeFichier {
+  ETAT_DE_BESOIN
+  DEMANDE_DOMAINE
+  FICHE_INTERVENTION
+  FIXHE_FORMATAGE
+  DECHARGE
+  FACTURE
+  AUTRE
+}
+
+enum RaisonChangement {
+  EXPIRATION
+  SECURITE
+  OMISSION
+  AUTRE
+}
+
+enum StatutOrdinateur {
+  EN_SERVICE
+  EN_PANNE
+  EN_STOCK
+  REFORME
+  PERDU
+}
+
+enum TypeMateriel {
+  UNITE_CENTRALE
+  LAPTOP
+  IMPRIMANTE
+  MONITEUR
+  LOGICIEL
+  AUTRE
+}
+
+enum CauseFormatage {
+  PANNE_CRASH
+  MAUVAISE_MANIPULATION
+  DYSFONCTIONNEMENT_OS
+  DYSFONCTIONNEMENT_APPLICATION
+  AUTRE
+}
+
+enum ModeConnection {
+  UTILISATEUR
+  LOCAL
+}
+
+enum Licence {
+  OPEN_SOURCE
+  SANS_LICENCE
+  AVEC_LICENCE
+}
+
+enum DonneeSauvegardee {
+  DOC_UTILISATEUR
+  FICHIER_BUREAUTIQUE
+  AUTRE //utilisateur peur ecrire quoi autre si il choisi ca
+}
+
+enum TypeEtat {
+  ACHAT
+  MAGASIN
+  PRESTATION
+  TRAVEAUX
+}
+
+enum StatutAffectation {
+  ACTIVE
+  TERMINEE
+}
+
+enum Version {
+  V1
+  V2
+  V3
+  V4
+  V5
+  V6
+  V7
+  V8
+  V9
+  V10
+}
+
+// =========================
+// DOCUMENT
+// =========================
+
+model Document {
+  idDocument       Int             @id @default(autoincrement())
+
+  // Référence du document
+  reference        String          @unique
+
+  version          Version
+  typeDocument     TypeDocument
+
+  typeFichier      TypeFichier
+
+  statut           StatutDocument  @default(EN_COURS)
+  division         Division
+
+  dateCreation     DateTime        @default(now())
+  dateModification DateTime        @updatedAt
+
+  etatDeBesoin     EtatDeBesoin?
+  demandeDomaine   DemandeDomaine?
+
+  // Fichiers scannés/importés liés au document
+  fichiers         FichierDocument[]
+
+  @@map("document")
+}
+
+// =========================
+// ETAT DE BESOIN
+// =========================
+
+model EtatDeBesoin {
+  idEtat            Int       @id @default(autoincrement())
+  idDocument        Int       @unique
+  idMotif           Int
+  idEmploye         Int?
+
+  // Un état de besoin peut avoir plusieurs types (achat, magasin, prestation, travaux)
+  typesEtatBesoin   EtatDeBesoinType[]
+
+  date              DateTime //l'utilisatur de app entre c la date que etat de besoin a ete envoier
+
+  // Date de reception de l'etat de besoin par le service demandeur
+  dateReception     DateTime
+
+  document          Document  @relation(fields: [idDocument], references: [idDocument], onDelete: Cascade)
+
+  // Un état de besoin porte un seul motif
+  motif             Motif     @relation(fields: [idMotif], references: [idMotif], onDelete: Restrict)
+
+  // Employé concerné par la demande (source de vérité : table Employe)
+  employe           Employe?  @relation(fields: [idEmploye], references: [idEmploye], onDelete: SetNull)
+
+  // Besoins détaillés du motif
+  items             ItemBesoin[]
+
+  // Principalement pour les documents ARRIVEE
+  intervention      FicheIntervention?
+
+  @@map("etat_de_besoin")
+}
+
+model EtatDeBesoinType {
+  idEtatBesoinType  Int          @id @default(autoincrement())
+  idEtat            Int
+  typeEtat          TypeEtat
+
+  etatDeBesoin      EtatDeBesoin @relation(fields: [idEtat], references: [idEtat], onDelete: Cascade)
+
+  @@unique([idEtat, typeEtat])
+  @@map("etat_de_besoin_type")
+}
+
+// =========================
+// GROUPE DE BESOIN
+// =========================
+
+model Motif {
+  idMotif           Int       @id @default(autoincrement())
+
+  nom               String    @unique
+
+  actif             Boolean   @default(true)
+
+  dateCreation      DateTime  @default(now())
+  dateModification  DateTime  @updatedAt
+
+  // Un motif peut regrouper plusieurs états de besoin
+  etatsDeBesoin     EtatDeBesoin[]
+
+  @@map("motif")
+}
+
+// =========================
+// ITEM / BESOIN
+// =========================
+
+model ItemBesoin {
+  idItem            Int       @id @default(autoincrement())
+
+  idEtat            Int
+
+  designation       String
+  quantite          Int
+  observation       String?
+
+  etatDeBesoin      EtatDeBesoin @relation(fields: [idEtat], references: [idEtat], onDelete: Cascade)
+
+  @@map("item_besoin")
+}
+
+// =========================
+// FICHIERS SCANNÉS / IMPORTÉS
+// =========================
+
+model FichierDocument {
+  idFichier         Int         @id @default(autoincrement())
+
+  idDocument        Int
+
+  nomFichier        String
+  cheminFichier     String
+
+  typeMime          String?
+  taille            Int?
+
+  dateAjout         DateTime    @default(now())
+
+  document          Document    @relation(fields: [idDocument], references: [idDocument], onDelete: Cascade)
+
+  @@map("fichier_document")
+}
+
+// =========================
+// FICHE D'INTERVENTION
+// =========================
+
+model FicheIntervention {
+  idIntervention      Int       @id @default(autoincrement())
+
+  idEtat              Int       @unique
+
+  interventionUrgente Boolean   @default(false)
+
+  signalePar          String
+
+  apresEtatBesoin     Boolean   @default(false)
+
+  typeMateriel        TypeMateriel //si il y a un changement dans un materiel de pc donc la table ordinateur vas etre updated
+
+  utilisateur         String
+  structure           String
+
+  division            Division
+
+  numeroPoste         String
+
+  marqueModele        String
+  numeroSerie         String
+
+  defautSignale       String
+  defautConstater     String
+
+  taches              TacheEffectue[]
+
+  nomIntervenant      String
+
+  materielTesterEnEtatMarche         Boolean
+  materielEnvoierParSuitMaintenance  Boolean
+  materielRecuParUtilisateur         Boolean
+
+  idOrdinateur       Int?
+
+  idEmploye         Int?
+
+  dateCreation       DateTime  @default(now())
+  dateModification   DateTime  @updatedAt
+
+  dateDebutIntervention   DateTime //the user of the app will answer this
+  dateFinIntervention     DateTime? //the user of the app will answer this it can be when the status = traiter
+
+  etatDeBesoin       EtatDeBesoin @relation(fields: [idEtat], references: [idEtat], onDelete: Cascade)
+  ordinateur         Ordinateur?  @relation(fields: [idOrdinateur], references: [idOrdinateur], onDelete: SetNull)
+  employe            Employe?     @relation(fields: [idEmploye], references: [idEmploye], onDelete: SetNull)
+
+  // Une intervention peut avoir plusieurs signatures
+  signatures         SignatureIntervention[]
+
+  // Le formatage est optionnel
+  formatage          FicheFormatage?
+
+  @@map("fiche_intervention")
+}
+
+model TacheEffectue {
+  idTache              Int                @id @default(autoincrement())
+  idIntervention       Int
+  nomTache             String
+
+  intervention         FicheIntervention  @relation(fields: [idIntervention], references: [idIntervention], onDelete: Cascade)
+
+  @@map("tache_effectue")
+}
+
+model SignatureIntervention {
+  idSignature        Int                @id @default(autoincrement())
+  idIntervention     Int
+  typeSignature      TypeSignatureIntervention
+
+  intervention       FicheIntervention @relation(fields: [idIntervention], references: [idIntervention], onDelete: Cascade)
+
+  @@map("signature_intervention")
+}
+
+// =========================
+// FICHE DE FORMATAGE
+// =========================
+
+model FicheFormatage {
+  idFormatage         Int       @id @default(autoincrement())
+  idIntervention      Int       @unique
+  idOrdinateur        Int?
+  idEmploye           Int?
+
+  nomUtilisateur      String
+  prenomUtilisateur   String
+  division            Division
+  numeroPoste         String
+
+  causeFormatage      CauseFormatage
+  autreCause          String?
+
+  motif               String
+
+  intervenantInformatique   Boolean
+
+  nomIntervenant            String? //avec ecrire quoi
+
+  utilisateur               Boolean
+
+  // information du pc avans formatage
+
+  //configuration materiel
+  marqueEtModel       String
+  numSerie            String
+  precesseur          String?
+  ram                 String?
+  disqueSsd           String?
+  partitionOs         String?
+  osInstalle          String?
+  licenceOs           String?
+  antivirusInstalle   String?
+  pcConnecterReseau   Boolean
+  modeConnection      ModeConnection
+
+  nomApplication      String
+  licence             Licence
+
+  donneesSauvegardees DonneeSauvegardeeFormatage[]
+
+  dateCreation       DateTime  @default(now())
+  dateModification   DateTime  @updatedAt
+
+  dateEntree         DateTime //the user of the app will answer this
+  dateSortie         DateTime? //the user of the app will answer this it can be when the status of document = traiter
+
+  signateur          SignatureFormatage[]
+
+  intervention       FicheIntervention @relation(fields: [idIntervention], references: [idIntervention], onDelete: Cascade)
+
+  // Ordinateur concerné par le formatage (source de vérité : table Ordinateur)
+  ordinateur         Ordinateur?  @relation(fields: [idOrdinateur], references: [idOrdinateur], onDelete: SetNull)
+
+  // Employé (utilisateur) concerné par le formatage (source de vérité : table Employe)
+  employe            Employe?  @relation(fields: [idEmploye], references: [idEmploye], onDelete: SetNull)
+
+  @@map("fiche_formatage")
+}
+
+model SignatureFormatage {
+  idSignature        Int                @id @default(autoincrement())
+  idFormatage        Int
+  typeSignature      TypeSignatureFormatage
+
+  formatage          FicheFormatage     @relation(fields: [idFormatage], references: [idFormatage], onDelete: Cascade)
+
+  @@map("signature_formatage")
+}
+
+model DonneeSauvegardeeFormatage {
+  idDonnee         Int                @id @default(autoincrement())
+  idFormatage      Int
+  typeDonnee       DonneeSauvegardee
+  autreDonnee      String?
+
+  formatage        FicheFormatage     @relation(fields: [idFormatage], references: [idFormatage], onDelete: Cascade)
+
+  @@map("donnee_sauvegardee")
+}
+
+// =========================
+// DEMANDE DE DOMAINE
+// =========================
+
+model DemandeDomaine {
+  idDemande          Int              @id @default(autoincrement())
+
+  idDocument         Int              @unique
+  idEmploye          Int
+
+  nomDemandeur       String
+  prenomDemandeur    String
+
+  division           Division
+
+  service            String?
+  departement        String?
+
+  posteGarde         String
+
+  // Domaine concerné par la demande
+  domaine            String?
+
+  raisonChangement   RaisonChangement
+  raisonAutre        String?
+
+  visaSecteur        Boolean          @default(false)
+  signatureDemandeur Boolean
+
+  dateDemande        DateTime         @default(now())
+
+  document           Document         @relation(fields: [idDocument], references: [idDocument], onDelete: Cascade)
+
+  // La demande concerne directement l'employé
+  employe            Employe          @relation(fields: [idEmploye], references: [idEmploye], onDelete: Restrict)
+
+  @@map("demande_domaine")
+}
+
+// =========================
+// EMPLOYE
+// =========================
+
+model Employe {
+  idEmploye        Int       @id @default(autoincrement())
+
+  nom              String
+  prenom           String
+
+  // Poste occupé : remplace l'ancien champ `fonction`
+  poste            String?
+
+  division         Division?
+
+  // Rattachement administratif, source de vérité pour les formulaires
+  structure        String?
+  service          String?
+  numeroPoste      String?
+
+  telephone        String?
+  email            String?
+
+  dateCreation     DateTime  @default(now())
+  dateModification DateTime  @updatedAt
+
+  // Demandes de domaine faites par l'employé
+  demandesDomaine  DemandeDomaine[]
+
+  // Historique des ordinateurs affectés
+  affectations     Affectation[]
+
+  // Fiches d'intervention dont il est l'utilisateur
+  interventions    FicheIntervention[]
+
+  // États de besoin rattachés à cet employé
+  etatsDeBesoin    EtatDeBesoin[]
+
+  // Fiches de formatage dont il est l'utilisateur
+  formatages       FicheFormatage[]
+
+  @@map("employe")
+}
+
+// =========================
+// ORDINATEUR
+// =========================
+
+model Ordinateur {
+  idOrdinateur        Int              @id @default(autoincrement())
+
+  numeroInventaire    String?          @unique
+  numeroSerie         String           @unique
+
+  marque              String
+  modele              String
+
+  processeur          String?
+  ram                 String?
+  stockage            String?
+  systemeExploitation String?
+
+  adresseMac          String?          @unique
+  adresseIp           String?
+  domaine             String?
+
+  statut              StatutOrdinateur @default(EN_SERVICE)
+
+  observation         String?
+
+  dateCreation       DateTime          @default(now())
+  dateModification   DateTime          @updatedAt
+
+  affectations        Affectation[]
+  interventions       FicheIntervention[]
+  formatages          FicheFormatage[]
+  stockages           StockageOrdinateur[]
+
+  @@map("ordinateur")
+}
+
+// =========================
+// STOCKAGE ORDINATEUR
+// =========================
+
+model StockageOrdinateur {
+  idStockage    Int        @id @default(autoincrement())
+
+  idOrdinateur  Int
+  type          String?
+  capacite      String?
+  observation   String?
+
+  dateCreation  DateTime   @default(now())
+  dateModification DateTime @updatedAt
+
+  ordinateur    Ordinateur @relation(fields: [idOrdinateur], references: [idOrdinateur], onDelete: Cascade)
+
+  @@map("stockage_ordinateur")
+}
+
+// =========================
+// AFFECTATION
+// =========================
+
+model Affectation {
+  idAffectation   Int                @id @default(autoincrement())
+
+  idEmploye       Int
+  idOrdinateur    Int
+
+  dateDebut       DateTime
+  dateFin         DateTime?
+
+  statut          StatutAffectation @default(ACTIVE)
+
+  observation     String?
+
+  dateCreation    DateTime           @default(now())
+
+  employe         Employe            @relation(fields: [idEmploye], references: [idEmploye], onDelete: Restrict)
+  ordinateur      Ordinateur         @relation(fields: [idOrdinateur], references: [idOrdinateur], onDelete: Restrict)
+
+  @@map("affectation")
+}
