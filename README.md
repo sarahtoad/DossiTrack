@@ -174,8 +174,8 @@ Aucune compétence technique n'est requise. Deux fichiers sont proposés sur la 
 
 | Fichier | À choisir quand… | Comportement |
 |---|---|---|
-| `DossiTrack-Setup-1.0.0.exe` | **Recommandé** : installation classique | Assistant d'installation, raccourcis **Bureau** et **Menu Démarrer** (`DossiTrack`), désinstallation depuis « Ajouter ou supprimer des programmes » |
-| `DossiTrack-Portable-1.0.0.exe` | Pas de droit d'installation, usage sur clé USB | Aucune installation : on double-clique directement sur l'exécutable |
+| [`DossiTrack-Setup-1.0.0.exe`](sha256:5bf0d61d785a431d6f3e671b46a53bcba083a1b2fef80f721783d3bca400045a) | **Recommandé** : installation classique | Assistant d'installation, raccourcis **Bureau** et **Menu Démarrer** (`DossiTrack`), désinstallation depuis « Ajouter ou supprimer des programmes » |
+| [`DossiTrack-Portable-1.0.0.exe`](sha256:43358ef1be969b5b0ba12119b285c426c9957f7aae45aec46dfc2a4ae1fd3a9d) | Pas de droit d'installation, usage sur clé USB | Aucune installation : on double-clique directement sur l'exécutable |
 
 > **Si la page Releases ne propose pas encore de fichier :** l'application n'a pas encore été publiée. Compilez l'installateur depuis les sources (voir [§ 8](#8-construire-les-exécutables)), puis utilisez le fichier `dist\DossiTrack-Setup-1.0.0.exe` en suivant la procédure ci-dessous.
 
