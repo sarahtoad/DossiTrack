@@ -58,19 +58,19 @@ export const SIGNATURE_FORMATAGE: Record<TypeSignatureFormatage, string> = {
 }
 
 export const DIVISIONS = [
-  'DPAN',
   'DIV1',
-  'DMT',
-  'DAG',
-  'DMG',
-  'DFC',
-  'DDA',
-  'DRHF',
-  'DSNR',
-  'DR',
-  'DTC',
-  'DEQM',
-  'DGPMN',
+  'DIV2',
+  'DIV3',
+  'DIV4',
+  'DIV5',
+  'DIV6',
+  'DIV7',
+  'DIV8',
+  'DIV9',
+  'DIV10',
+  'DIV11',
+  'DIV12',
+  'DIV13',
 ] as const satisfies readonly Division[]
 
 export const TYPE_FICHIER: Record<TypeFichier, string> = {

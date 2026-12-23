@@ -295,7 +295,7 @@ export default function CreateEtatDeBesoinPage() {
                   {TYPE_DOCUMENT[watchType]}
                 </span>
                 <span className="text-xs text-slate-500">
-                  {isDepart ? 'Départ - uniquement à la division DSTSR' : "Arrivée — état de besoin suivi d'une fiche d'intervention"}
+                  {isDepart ? 'Départ - uniquement à la division principale (DIV1)' : "Arrivée — état de besoin suivi d'une fiche d'intervention"}
                 </span>
               </div>
               <input type="hidden" {...register('typeDocument')} />
@@ -318,7 +318,7 @@ export default function CreateEtatDeBesoinPage() {
                 <div className="flex gap-2">
                   <Select {...register('division')} disabled={isDepart} className={isDepart ? 'opacity-60' : ''}>
                     {isDepart
-                      ? <option value="DSTSR">Division principale</option>
+                      ? <option value="DIV1">Division principale</option>
                       : DIVISIONS.map((d) => (
                           <option key={d} value={d}>
                             {d}
@@ -328,7 +328,7 @@ export default function CreateEtatDeBesoinPage() {
                 </div>
                 {isDepart && (
                   <p className="mt-1 text-xs text-slate-500">
-                    Les documents de départ sont à la division DSTSR.
+                    Les documents de départ sont à la division principale (DIV1).
                   </p>
                 )}
               </Field>

@@ -340,7 +340,7 @@ export default function EditDocumentPage() {
             <Field label="Division" required>
               <Select value={general.division} disabled={isDepart} onChange={(e) => setG({ division: e.target.value as Division })}>
                 {isDepart ? (
-                  <option value="DSTSR">Division principale</option>
+                  <option value="DIV1">Division principale</option>
                 ) : (
                   DIVISIONS.map((d) => (
                     <option key={d} value={d}>
@@ -351,7 +351,7 @@ export default function EditDocumentPage() {
               </Select>
               {isDepart && (
                 <p className="mt-1 text-xs text-slate-500">
-                  Les documents de départ sont à la division DSTSR.
+                  Les documents de départ sont à la division principale (DIV1).
                 </p>
               )}
               <AncienneValeur

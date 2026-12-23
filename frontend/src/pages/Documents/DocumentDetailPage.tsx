@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Download, FileText, Pencil, Trash2, Upload, Wrench } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Download, FileText, Link2, Pencil, Plus, Trash2, Upload, Wrench } from 'lucide-react'
 import { PageHeader } from '../../components/layout/AppLayout'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -8,9 +8,11 @@ import { Badge } from '../../components/ui/Badge'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState, ErrorState, Loading } from '../../components/ui/states'
 import { MissingSignatures } from '../../components/ui/MissingSignatures'
-import { Input } from '../../components/ui/inputs'
-import { documentService } from '../../services'
-import type { Document, FichierDocument, StatutDocument } from '../../types'
+import { Field } from '../../components/ui/Field'
+import { Input, Select } from '../../components/ui/inputs'
+import { ChampControl } from '../../components/documents/ChampControl'
+import { documentService, documentTypeService, relationTypeService } from '../../services'
+import type { Document, DocumentBrief, FichierDocument, LienDocument, RelationType, StatutDocument } from '../../types'
 import {
   RAISON_CHANGEMENT,
   STATUT_DOCUMENT,
@@ -41,6 +43,15 @@ export default function DocumentDetailPage() {
   const [toDeleteFile, setToDeleteFile] = useState<FichierDocument | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
+  const [editingValeurs, setEditingValeurs] = useState(false)
+  const [valeursForm, setValeursForm] = useState<Record<string, string>>({})
+  const [savingValeurs, setSavingValeurs] = useState(false)
+  const [relations, setRelations] = useState<RelationType[]>([])
+  const [documentsCandidats, setDocumentsCandidats] = useState<DocumentBrief[]>([])
+  const [relationChoisie, setRelationChoisie] = useState('')
+  const [cibleChoisie, setCibleChoisie] = useState('')
+  const [savingLien, setSavingLien] = useState(false)
+  const [toDeleteLien, setToDeleteLien] = useState<LienDocument | null>(null)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -54,12 +65,107 @@ export default function DocumentDetailPage() {
 
   useEffect(load, [load])
 
+  const loadConfig = useCallback(() => {
+    Promise.all([
+      documentTypeService.list(true),
+      relationTypeService.list(true),
+      documentService.list({ limit: 100 }),
+    ])
+      .then(([, r, d]) => {
+        setRelations(r)
+        setDocumentsCandidats(d.data)
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    loadConfig()
+  }, [loadConfig])
+
   if (loading) return <Loading />
   if (error || !doc) return <ErrorState message={error} onRetry={load} />
 
   const eb = doc.etatDeBesoin
   const dd = doc.demandeDomaine
   const archived = doc.statut === 'TRAITER' || doc.statut === 'REFUSER'
+  const champs = doc.documentType?.champs ?? []
+  const valeurParCle = new Map((doc.valeursChamp ?? []).map((v) => [v.champ.cle, v.valeur ?? '']))
+  const liens = [...(doc.liensDepuis ?? []), ...(doc.liensVers ?? [])].filter(
+    (l, index, all) => all.findIndex((x) => x.idLien === l.idLien) === index,
+  )
+  const idType = doc.documentType?.idDocumentType
+  const relationsApplicables = relations.filter(
+    (r) => r.idTypeSource === idType || (r.sens === 'BIDIRECTIONNEL' && r.idTypeCible === idType),
+  )
+  const relationChoisieObj = relationsApplicables.find((r) => String(r.idRelationType) === relationChoisie)
+  const cibleTypeId = relationChoisieObj
+    ? relationChoisieObj.idTypeSource === idType
+      ? relationChoisieObj.idTypeCible
+      : relationChoisieObj.idTypeSource
+    : null
+  const candidatsLien = documentsCandidats.filter(
+    (d) => d.documentType?.idDocumentType === cibleTypeId && d.idDocument !== doc.idDocument,
+  )
+
+  const startEditValeurs = () => {
+    const initial: Record<string, string> = {}
+    for (const champ of champs) initial[champ.cle] = valeurParCle.get(champ.cle) ?? ''
+    setValeursForm(initial)
+    setEditingValeurs(true)
+    setError('')
+  }
+
+  const saveValeurs = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSavingValeurs(true)
+    setError('')
+    try {
+      const updated = await documentService.update(doc.idDocument, { valeurs: valeursForm })
+      setDoc(updated)
+      setEditingValeurs(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur de modification')
+    } finally {
+      setSavingValeurs(false)
+    }
+  }
+
+  const addLien = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!relationChoisie || !cibleChoisie) return
+    setSavingLien(true)
+    setError('')
+    try {
+      await documentService.addLien(doc.idDocument, {
+        idRelationType: Number(relationChoisie),
+        idDocumentCible: Number(cibleChoisie),
+      })
+      setRelationChoisie('')
+      setCibleChoisie('')
+      load()
+      loadConfig()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur de liaison')
+    } finally {
+      setSavingLien(false)
+    }
+  }
+
+  const confirmDeleteLien = async () => {
+    if (!toDeleteLien) return
+    setSaving(true)
+    setError('')
+    try {
+      await documentService.removeLien(toDeleteLien.idLien)
+      setToDeleteLien(null)
+      load()
+      loadConfig()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur de suppression')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const setStatut = async (statut: StatutDocument) => {
     setBusy(true)
@@ -126,6 +232,11 @@ export default function DocumentDetailPage() {
           <>
             <Badge tone={doc.typeDocument === 'ARRIVEE' ? 'emerald' : 'violet'}>{TYPE_DOCUMENT[doc.typeDocument]}</Badge>{' '}
             <Badge className={STATUT_DOCUMENT_STYLES[doc.statut]}>{STATUT_DOCUMENT[doc.statut]}</Badge>{' '}
+            {doc.documentType && (
+              <Badge tone="blue" className="mr-1">
+                {doc.documentType.nom}
+              </Badge>
+            )}
             <span className="ml-1 text-slate-500">Division {doc.division}</span>
           </>
         }
@@ -166,6 +277,7 @@ export default function DocumentDetailPage() {
             <DetailRow label="Référence" value={doc.reference} />
             <DetailRow label="Version" value={doc.version} />
             <DetailRow label="Type de fichier" value={TYPE_FICHIER[doc.typeFichier]} />
+            {doc.documentType && <DetailRow label="Type configuré" value={doc.documentType.nom} />}
             <DetailRow label="Division" value={doc.division} />
             <DetailRow label="Créé le" value={formatDateTime(doc.dateCreation)} />
             <DetailRow label="Modifié le" value={formatDateTime(doc.dateModification)} />
@@ -342,6 +454,139 @@ export default function DocumentDetailPage() {
             </Card>
           )}
 
+          {doc.documentType && (
+            <Card
+              title="Champs personnalisés"
+              subtitle={doc.documentType.nom}
+              action={
+                champs.length > 0 && !editingValeurs ? (
+                  <Button variant="secondary" size="sm" onClick={startEditValeurs}>
+                    <Pencil className="h-3.5 w-3.5" />
+                    Modifier
+                  </Button>
+                ) : undefined
+              }
+            >
+              {champs.length === 0 ? (
+                <EmptyState title="Aucun champ" message="Ajoutez des champs à ce type dans la page Configuration." />
+              ) : editingValeurs ? (
+                <form onSubmit={saveValeurs} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {champs.map((champ) => (
+                      <Field key={champ.idChamp} label={champ.nom} required={champ.obligatoire}>
+                        <ChampControl
+                          champ={champ}
+                          value={valeursForm[champ.cle] ?? ''}
+                          onChange={(v) => setValeursForm((prev) => ({ ...prev, [champ.cle]: v }))}
+                        />
+                      </Field>
+                    ))}
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="secondary" onClick={() => setEditingValeurs(false)}>
+                      Annuler
+                    </Button>
+                    <Button type="submit" loading={savingValeurs}>
+                      Enregistrer
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <dl className="grid gap-x-8 sm:grid-cols-2">
+                  {champs.map((champ) => (
+                    <DetailRow
+                      key={champ.idChamp}
+                      label={champ.nom}
+                      value={valeurParCle.get(champ.cle) === 'true' ? 'Oui' : valeurParCle.get(champ.cle) === 'false' ? 'Non' : valeurParCle.get(champ.cle)}
+                    />
+                  ))}
+                </dl>
+              )}
+            </Card>
+          )}
+
+          <Card
+            title="Documents liés"
+            subtitle={liens.length ? `${liens.length} lien(s)` : 'Aucun lien pour le moment'}
+          >
+            {relationsApplicables.length > 0 && (
+              <form onSubmit={addLien} className="mb-4 grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+                <Field label="Relation">
+                  <Select
+                    value={relationChoisie}
+                    onChange={(e) => {
+                      setRelationChoisie(e.target.value)
+                      setCibleChoisie('')
+                    }}
+                  >
+                    <option value="">Choisir…</option>
+                    {relationsApplicables.map((r) => (
+                      <option key={r.idRelationType} value={r.idRelationType}>
+                        {r.libelle}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Document cible">
+                  <Select
+                    value={cibleChoisie}
+                    onChange={(e) => setCibleChoisie(e.target.value)}
+                    disabled={!relationChoisieObj}
+                  >
+                    <option value="">Choisir…</option>
+                    {candidatsLien.map((d) => (
+                      <option key={d.idDocument} value={d.idDocument}>
+                        {d.reference}{d.documentType ? ` (${d.documentType.nom})` : ''}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <div className="flex items-end">
+                  <Button type="submit" loading={savingLien} disabled={!relationChoisie || !cibleChoisie} className="w-full">
+                    <Plus className="h-4 w-4" />
+                    Ajouter le lien
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {liens.length === 0 ? (
+              <EmptyState
+                title="Aucun document lié"
+                message={relationsApplicables.length ? 'Utilisez le formulaire ci-dessus pour créer un lien.' : 'Aucune relation configurée pour ce type de document.'}
+              />
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {liens.map((l) => {
+                  const cote = doc.liensDepuis?.some((x) => x.idLien === l.idLien)
+                  const autre = cote ? l.cible : l.source
+                  return (
+                    <li key={l.idLien} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="flex items-center gap-3">
+                        <Link2 className="h-4 w-4 shrink-0 text-slate-400" />
+                        <div>
+                          <p className="text-sm font-medium text-slate-900">
+                            <Badge tone="slate" className="mr-2">{l.relationType.libelle}</Badge>
+                            <Link to={`/documents/${autre?.idDocument}`} className="hover:underline">
+                              {autre?.reference ?? 'Document'}
+                            </Link>
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            {cote ? 'Vers' : 'Depuis'} · {autre?.documentType?.nom ?? 'Sans type'} ·{' '}
+                            {formatDate(l.dateCreation)}
+                          </p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm" onClick={() => setToDeleteLien(l)} aria-label="Supprimer le lien">
+                        <Trash2 className="h-4 w-4 text-rose-500" />
+                      </Button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Card>
+
           <Card
             title="Fichiers liés"
             subtitle={doc.fichiers.length ? `${doc.fichiers.length} fichier(s)` : 'Aucun fichier'}
@@ -408,6 +653,14 @@ export default function DocumentDetailPage() {
         loading={saving}
         title="Supprimer le fichier"
         message={`Supprimer le fichier « ${toDeleteFile?.nomFichier} » ?`}
+      />
+      <ConfirmDialog
+        open={!!toDeleteLien}
+        onClose={() => setToDeleteLien(null)}
+        onConfirm={confirmDeleteLien}
+        loading={saving}
+        title="Supprimer le lien"
+        message={`Supprimer le lien « ${toDeleteLien?.relationType.libelle} » ?`}
       />
     </div>
   )

@@ -1,8 +1,10 @@
 import type {
   Affectation,
+  ChampDocument,
   DashboardMeta,
   Document,
   DocumentListResponse,
+  DocumentType,
   Employe,
   EmployeBrief,
   FichierDocument,
@@ -11,6 +13,7 @@ import type {
   InterventionInput,
   Motif,
   Ordinateur,
+  RelationType,
   StatutDocument,
   TypeDocument,
 } from '../types'
@@ -21,6 +24,7 @@ export const documentService = {
     type?: TypeDocument | 'TOUS'
     statut?: StatutDocument | 'TOUS'
     division?: string
+    documentType?: number | string
     motif?: string
     search?: string
     employe?: number | 'TOUS'
@@ -38,6 +42,13 @@ export const documentService = {
 
   createDemandeDomaine: (payload: unknown) => api.post<Document>('/documents/demande-domaine', payload),
 
+  createLibre: (payload: unknown) => api.post<Document>('/documents/libres', payload),
+
+  addLien: (id: number, payload: { idRelationType: number; idDocumentCible: number }) =>
+    api.post<unknown>(`/documents/${id}/liens`, payload),
+
+  removeLien: (idLien: number) => api.delete(`/documents/liens/${idLien}`),
+
   updateStatut: (id: number, statut: StatutDocument) => api.patch<Document>(`/documents/${id}`, { statut }),
 
   update: (id: number, payload: unknown) => api.patch<Document>(`/documents/${id}`, payload),
@@ -47,6 +58,44 @@ export const documentService = {
   uploadFichier: (id: number, form: FormData) => api.upload<FichierDocument>(`/documents/${id}/fichiers`, form),
 
   removeFichier: (idFichier: number) => api.delete(`/documents/fichiers/${idFichier}`),
+}
+
+export const documentTypeService = {
+  list: (actif?: boolean) => api.get<DocumentType[]>('/document-types', { actif }),
+  create: (payload: {
+    nom: string
+    code?: string
+    description?: string
+    couleur?: string
+    champs?: Array<{ nom: string; cle?: string; type: string; options?: string; obligatoire?: boolean; ordre?: number }>
+  }) => api.post<DocumentType>('/document-types', payload),
+  update: (id: number, payload: Partial<DocumentType>) => api.patch<DocumentType>(`/document-types/${id}`, payload),
+  remove: (id: number) => api.delete(`/document-types/${id}`),
+}
+
+export const champService = {
+  create: (
+    idDocumentType: number,
+    payload: { nom: string; cle?: string; type: string; options?: string; obligatoire?: boolean; ordre?: number },
+  ) => api.post<ChampDocument>(`/document-types/${idDocumentType}/champs`, payload),
+  update: (
+    id: number,
+    payload: Partial<Pick<ChampDocument, 'nom' | 'cle' | 'type' | 'options' | 'obligatoire' | 'ordre'>>,
+  ) => api.patch<ChampDocument>(`/champs/${id}`, payload),
+  remove: (id: number) => api.delete(`/champs/${id}`),
+}
+
+export const relationTypeService = {
+  list: (actif?: boolean) => api.get<RelationType[]>('/relation-types', { actif }),
+  create: (payload: {
+    idTypeSource: number
+    idTypeCible: number
+    libelle: string
+    sens?: string
+    cardinalite?: string
+  }) => api.post<RelationType>('/relation-types', payload),
+  update: (id: number, payload: Partial<RelationType>) => api.patch<RelationType>(`/relation-types/${id}`, payload),
+  remove: (id: number) => api.delete(`/relation-types/${id}`),
 }
 
 export const motifService = {

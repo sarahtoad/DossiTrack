@@ -5,7 +5,7 @@ const net = require("net");
 const http = require("http");
 const { spawn } = require("child_process");
 
-const APP_NAME = "Gestion Documentaire";
+const APP_NAME = "DossiTrack";
 const HOST = "127.0.0.1";
 const PORTS_CANDIDATS = [3000, 3001, 3002, 3003, 3004, 3005];
 
@@ -15,7 +15,7 @@ let port = null;
 let crashSignale = false;
 
 function dossierDonnees() {
-  return process.env.APP_DATA_DIR || path.join(app.getPath("appData"), "DocumentManager");
+  return process.env.APP_DATA_DIR || path.join(app.getPath("appData"), "DossiTrack");
 }
 
 function dossierJournal() {
@@ -36,7 +36,7 @@ function dossierServeur() {
 }
 
 function executableServeur() {
-  if (!app.isPackaged) return process.env.DSTSR_NODE || "node";
+  if (!app.isPackaged) return process.env.APP_NODE || "node";
   const racines = [process.resourcesPath, path.join(process.resourcesPath, "app")];
   return path.join(premierDossier(racines.map((racine) => path.join(racine, "runtime")), "node.exe"), "node.exe");
 }
@@ -252,7 +252,7 @@ if (!instanceUnique) {
   app.on("will-quit", arreterServeur);
 
   app.whenReady().then(async () => {
-    if (process.platform === "win32") app.setAppUserModelId("com.example.documentmanager");
+    if (process.platform === "win32") app.setAppUserModelId("com.example.dossitrack");
     Menu.setApplicationMenu(construireMenu());
     try {
       port = await portLibre(process.env.APP_PORT ? [Number(process.env.APP_PORT)] : PORTS_CANDIDATS);

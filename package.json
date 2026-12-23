@@ -1,6 +1,6 @@
 {
-  "name": "document-manager",
-  "productName": "Gestion Documentaire",
+  "name": "dossitrack",
+  "productName": "DossiTrack",
   "version": "1.0.0",
   "description": "Desktop app for document, intervention, employee, and computer management.",
   "main": "main.js",
@@ -25,9 +25,9 @@
     "electron-winstaller@5.4.0": true
   },
   "build": {
-    "copyright": "Copyright (c) DSTSR",
-    "appId": "com.example.documentmanager",
-    "productName": "Gestion Documentaire",
+    "copyright": "Copyright (c) 2026",
+    "appId": "com.example.dossitrack",
+    "productName": "DossiTrack",
     "asar": true,
     "npmRebuild": false,
     "buildDependenciesFromSource": false,
@@ -65,7 +65,7 @@
           ]
         }
       ],
-      "artifactName": "Gestion-Documentaire-${version}-${arch}.${ext}"
+      "artifactName": "DossiTrack-${version}-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -74,12 +74,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Gestion Documentaire",
+      "shortcutName": "DossiTrack",
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Gestion-Documentaire-Setup-${version}.${ext}"
+      "artifactName": "DossiTrack-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "Gestion-Documentaire-Portable-${version}.${ext}"
+      "artifactName": "DossiTrack-Portable-${version}.${ext}"
     }
   }
 }

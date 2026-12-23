@@ -26,19 +26,81 @@ export type Licence = 'OPEN_SOURCE' | 'SANS_LICENCE' | 'AVEC_LICENCE'
 export type DonneeSauvegardee = 'DOC_UTILISATEUR' | 'FICHIER_BUREAUTIQUE' | 'AUTRE'
 export type StatutAffectation = 'ACTIVE' | 'TERMINEE'
 export type Division =
-  | 'DPAN'
   | 'DIV1'
-  | 'DMT'
-  | 'DAG'
-  | 'DMG'
-  | 'DFC'
-  | 'DDA'
-  | 'DRHF'
-  | 'DSNR'
-  | 'DR'
-  | 'DTC'
-  | 'DEQM'
-  | 'DGPMN'
+  | 'DIV2'
+  | 'DIV3'
+  | 'DIV4'
+  | 'DIV5'
+  | 'DIV6'
+  | 'DIV7'
+  | 'DIV8'
+  | 'DIV9'
+  | 'DIV10'
+  | 'DIV11'
+  | 'DIV12'
+  | 'DIV13'
+
+export type ChampType = 'TEXTE' | 'TEXTE_LONG' | 'NOMBRE' | 'DATE' | 'BOOLEEN' | 'LISTE'
+
+export interface ChampDocument {
+  idChamp: number
+  idDocumentType: number
+  cle: string
+  nom: string
+  type: ChampType
+  options?: string | null
+  obligatoire: boolean
+  ordre: number
+  documentType?: { idDocumentType: number; nom: string; code: string; couleur?: string | null }
+}
+
+export interface DocumentType {
+  idDocumentType: number
+  code: string
+  nom: string
+  description?: string | null
+  couleur?: string | null
+  actif: boolean
+  champs: ChampDocument[]
+  relationsDepuis?: RelationType[]
+  relationsVers?: RelationType[]
+  _count?: { documents: number }
+  dateCreation: string
+  dateModification: string
+}
+
+export interface RelationType {
+  idRelationType: number
+  idTypeSource: number
+  idTypeCible: number
+  libelle: string
+  sens: 'UNIDIRECTIONNEL' | 'BIDIRECTIONNEL'
+  cardinalite: 'UN' | 'PLUSIEURS'
+  actif: boolean
+  source?: { idDocumentType: number; nom: string; code: string; couleur?: string | null }
+  cible?: { idDocumentType: number; nom: string; code: string; couleur?: string | null }
+  _count?: { liens: number }
+  dateCreation: string
+}
+
+export interface ValeurChamp {
+  idValeur: number
+  idDocument: number
+  idChamp: number
+  valeur?: string | null
+  champ: ChampDocument
+}
+
+export interface LienDocument {
+  idLien: number
+  idRelationType: number
+  idDocumentSource: number
+  idDocumentCible: number
+  dateCreation: string
+  relationType: RelationType
+  cible?: { idDocument: number; reference: string; statut: StatutDocument; documentType?: { nom: string; code: string; couleur?: string | null } | null }
+  source?: { idDocument: number; reference: string; statut: StatutDocument; documentType?: { nom: string; code: string; couleur?: string | null } | null }
+}
 
 export interface ApiError {
   error: string
@@ -366,6 +428,8 @@ export interface DocumentBrief {
   dateCreation: string
   dateModification: string
   fichiers?: { idFichier: number }[]
+  documentType?: { idDocumentType: number; nom: string; code: string; couleur?: string | null } | null
+  _count?: { liensDepuis: number; liensVers: number; valeursChamp: number }
   etatDeBesoin?: { idEtat: number; idMotif: number; typesEtatBesoin: { typeEtat: TypeEtat }[]; date: string; dateReception: string; motif?: { nom: string } | null } | null
   demandeDomaine?: { idDemande: number; nomDemandeur: string; prenomDemandeur: string } | null
 }
@@ -381,6 +445,10 @@ export interface Document {
   dateCreation: string
   dateModification: string
   fichiers: FichierDocument[]
+  documentType?: DocumentType | null
+  valeursChamp?: ValeurChamp[]
+  liensDepuis?: LienDocument[]
+  liensVers?: LienDocument[]
   etatDeBesoin?: EtatDeBesoin | null
   demandeDomaine?: DemandeDomaine | null
 }

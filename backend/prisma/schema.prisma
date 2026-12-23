@@ -16,19 +16,19 @@ enum TypeDocument {
 }
 
 enum Division {
-  DPAN
-  DSTSR
-  DMT
-  DAG
-  DMG
-  DFC
-  DDA
-  DRHF
-  DSNR
-  DR
-  DTC
-  DEQM
-  DGPMN
+  DIV1
+  DIV2
+  DIV3
+  DIV4
+  DIV5
+  DIV6
+  DIV7
+  DIV8
+  DIV9
+  DIV10
+  DIV11
+  DIV12
+  DIV13
 }
 
 enum TypeSignatureIntervention {
@@ -156,6 +156,12 @@ model Document {
 
   etatDeBesoin     EtatDeBesoin?
   demandeDomaine   DemandeDomaine?
+
+  idDocumentType   Int?
+  documentType     DocumentType?    @relation(fields: [idDocumentType], references: [idDocumentType], onDelete: SetNull)
+  valeursChamp     ValeurChamp[]
+  liensDepuis      LienDocument[]   @relation("LienSource")
+  liensVers        LienDocument[]   @relation("LienCible")
 
   // Fichiers scannés/importés liés au document
   fichiers         FichierDocument[]
@@ -599,4 +605,84 @@ model Affectation {
   ordinateur      Ordinateur         @relation(fields: [idOrdinateur], references: [idOrdinateur], onDelete: Restrict)
 
   @@map("affectation")
+}
+
+// =========================
+// DOCUMENTS CONFIGURABLES
+// =========================
+
+model DocumentType {
+  idDocumentType    Int               @id @default(autoincrement())
+  code              String            @unique
+  nom               String            @unique
+  description       String?
+  couleur           String?
+  actif             Boolean           @default(true)
+  champs            ChampDocument[]
+  relationsDepuis   RelationType[]    @relation("TypeSource")
+  relationsVers     RelationType[]    @relation("TypeCible")
+  documents         Document[]
+  dateCreation      DateTime          @default(now())
+  dateModification  DateTime          @updatedAt
+
+  @@map("document_type")
+}
+
+model ChampDocument {
+  idChamp           Int           @id @default(autoincrement())
+  idDocumentType    Int
+  cle               String
+  nom               String
+  type              String        @default("TEXTE")
+  options           String?
+  obligatoire       Boolean       @default(false)
+  ordre             Int           @default(0)
+  documentType      DocumentType  @relation(fields: [idDocumentType], references: [idDocumentType], onDelete: Cascade)
+  valeurs           ValeurChamp[]
+
+  @@unique([idDocumentType, cle])
+  @@map("champ_document")
+}
+
+model RelationType {
+  idRelationType    Int             @id @default(autoincrement())
+  idTypeSource      Int
+  idTypeCible       Int
+  libelle           String
+  sens              String          @default("UNIDIRECTIONNEL")
+  cardinalite       String          @default("PLUSIEURS")
+  actif             Boolean         @default(true)
+  source            DocumentType    @relation("TypeSource", fields: [idTypeSource], references: [idDocumentType], onDelete: Cascade)
+  cible             DocumentType    @relation("TypeCible", fields: [idTypeCible], references: [idDocumentType], onDelete: Cascade)
+  liens             LienDocument[]
+  dateCreation      DateTime        @default(now())
+
+  @@unique([idTypeSource, idTypeCible, libelle])
+  @@map("relation_type")
+}
+
+model ValeurChamp {
+  idValeur          Int           @id @default(autoincrement())
+  idDocument        Int
+  idChamp           Int
+  valeur            String?
+  document          Document      @relation(fields: [idDocument], references: [idDocument], onDelete: Cascade)
+  champ             ChampDocument @relation(fields: [idChamp], references: [idChamp], onDelete: Cascade)
+
+  @@unique([idDocument, idChamp])
+  @@map("valeur_champ")
+}
+
+model LienDocument {
+  idLien            Int           @id @default(autoincrement())
+  idRelationType    Int
+  idDocumentSource  Int
+  idDocumentCible   Int
+  relationType      RelationType  @relation(fields: [idRelationType], references: [idRelationType], onDelete: Cascade)
+  source            Document      @relation("LienSource", fields: [idDocumentSource], references: [idDocument], onDelete: Cascade)
+  cible             Document      @relation("LienCible", fields: [idDocumentCible], references: [idDocument], onDelete: Cascade)
+  dateCreation      DateTime      @default(now())
+
+  @@unique([idRelationType, idDocumentSource, idDocumentCible])
+  @@map("lien_document")
 }

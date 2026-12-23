@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, FileCheck2, FileKey2, FileText } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FileCheck2, FileKey2, FileText, SlidersHorizontal } from 'lucide-react'
 import { PageHeader } from '../../components/layout/AppLayout'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import type { TypeDocument } from '../../types'
 
-type StepType = TypeDocument | null
+type StepType = TypeDocument | 'PERSONNALISE' | null
 type SubType = 'EB' | 'DD' | null
 
 export default function NouveauDocumentPage() {
@@ -15,7 +15,8 @@ export default function NouveauDocumentPage() {
   const [sub, setSub] = useState<SubType>(null)
 
   const go = () => {
-    if (type === 'DEPART') navigate('/documents/nouveau/etat-de-besoin?type=DEPART')
+    if (type === 'PERSONNALISE') navigate('/documents/nouveau/personnalise')
+    else if (type === 'DEPART') navigate('/documents/nouveau/etat-de-besoin?type=DEPART')
     else if (type === 'ARRIVEE' && sub) navigate(sub === 'EB' ? '/documents/nouveau/etat-de-besoin?type=ARRIVEE' : '/documents/nouveau/demande-domaine')
   }
 
@@ -34,7 +35,25 @@ export default function NouveauDocumentPage() {
 
       <Card className="max-w-3xl">
         <p className="mb-4 text-sm font-medium text-slate-700">1. Type de document</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => {
+              setType('PERSONNALISE')
+              setSub(null)
+            }}
+            className={`flex items-center gap-3 rounded-md border px-4 py-4 text-left transition-colors ${
+              type === 'PERSONNALISE' ? 'border-blue-500 bg-blue-50' : 'border-slate-300 hover:bg-slate-50'
+            }`}
+          >
+            <span className="rounded-full bg-blue-100 p-2 text-blue-700">
+              <SlidersHorizontal className="h-5 w-5" />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">Document personnalisé</span>
+              <span className="text-xs text-slate-500">Selon un type configurable</span>
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -69,7 +88,7 @@ export default function NouveauDocumentPage() {
             <span>
               <span className="block text-sm font-semibold text-slate-900">Départ</span>
               <span className="text-xs text-slate-500">
-                Un départ de la division DSTSR (état de besoin)
+                Un départ de la division principale (DIV1, état de besoin)
               </span>
             </span>
           </button>
@@ -113,11 +132,20 @@ export default function NouveauDocumentPage() {
           </div>
         )}
 
+        {type === 'PERSONNALISE' && (
+          <div className="mt-6 flex items-start gap-3 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+            <SlidersHorizontal className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Choisissez un type de document configuré, renseignez ses champs personnalisés et liez-le à d'autres documents.
+            </span>
+          </div>
+        )}
+
         {type === 'DEPART' && (
           <div className="mt-6 flex items-start gap-3 rounded-md border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-800">
             <FileText className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Pour un départ, seul un état de besoin à la division DSTSR peut être créé.
+              Pour un départ, seul un état de besoin à la division principale (DIV1) peut être créé.
             </span>
           </div>
         )}

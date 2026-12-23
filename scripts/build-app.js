@@ -78,7 +78,7 @@ function trouverRuntime() {
   // Le runtime embarque doit correspondre au binaire natif better-sqlite3 :
   // on privilegie le node du poste de developpement, puis le runtime deja copie.
   const candidats = [
-    process.env.DSTSR_RUNTIME,
+    process.env.APP_RUNTIME,
     process.execPath,
     path.join(BACKEND, "build", "release", "runtime", "node.exe"),
   ].filter(Boolean);

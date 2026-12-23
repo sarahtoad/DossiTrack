@@ -175,7 +175,7 @@ export default function CreateDemandeDomainePage() {
               </div>
               {isDepart && (
                 <p className="mt-1 text-xs text-slate-500">
-                  Les documents de départ sont à la division DSTSR.
+                  Les documents de départ sont à la division principale (DIV1).
                 </p>
               )}
             </Field>
@@ -208,7 +208,7 @@ export default function CreateDemandeDomainePage() {
               </div>
 
               <Field label="Domaine demandé">
-                <Input placeholder="Ex : domain.dstsr.gov.dz" value={domaine} onChange={(e) => setDomaine(e.target.value)} />
+                <Input placeholder="Ex : domain.example.com" value={domaine} onChange={(e) => setDomaine(e.target.value)} />
               </Field>
 
               {raison === 'AUTRE' && (

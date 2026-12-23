@@ -1,7 +1,7 @@
 {
-  "name": "document-manager-backend",
+  "name": "dossitrack-backend",
   "version": "1.0.0",
-  "description": "Backend for Gestion Documentaire",
+  "description": "Backend for DossiTrack",
   "main": "index.js",
   "scripts": {
     "dev": "prisma generate && node --watch index.js",

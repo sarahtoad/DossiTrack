@@ -4,6 +4,7 @@ const path = require("path");
 const fs = require("fs");
 const { prisma } = require("../prisma");
 const { resolveEmploye, employeFields, httpError } = require("../references");
+const { enregistrerValeurs, creerLien, DIVISIONS, VERSIONS } = require("../documentConfig");
 
 const router = Router();
 
@@ -42,11 +43,43 @@ const detailInclude = {
     },
   },
   demandeDomaine: { include: { employe: true } },
+  documentType: { include: { champs: { orderBy: { ordre: "asc" } } } },
+  valeursChamp: { include: { champ: true } },
+  liensDepuis: {
+    include: {
+      relationType: { include: { source: true, cible: true } },
+      cible: {
+        select: {
+          idDocument: true,
+          reference: true,
+          statut: true,
+          documentType: { select: { nom: true, code: true, couleur: true } },
+        },
+      },
+    },
+    orderBy: { dateCreation: "desc" },
+  },
+  liensVers: {
+    include: {
+      relationType: { include: { source: true, cible: true } },
+      source: {
+        select: {
+          idDocument: true,
+          reference: true,
+          statut: true,
+          documentType: { select: { nom: true, code: true, couleur: true } },
+        },
+      },
+    },
+    orderBy: { dateCreation: "desc" },
+  },
 };
 
 function listInclude() {
   return {
     fichiers: { select: { idFichier: true } },
+    documentType: { select: { idDocumentType: true, nom: true, code: true, couleur: true } },
+    _count: { select: { liensDepuis: true, liensVers: true, valeursChamp: true } },
     etatDeBesoin: {
       select: {
         idEtat: true,
@@ -107,7 +140,7 @@ function finDeJournee(value) {
 }
 
 router.get("/", async (req, res) => {
-  const { type, statut, division, motif, search, employe, dateDebut, dateFin, page, limit } = req.query;
+  const { type, statut, division, documentType, motif, search, employe, dateDebut, dateFin, page, limit } = req.query;
   const and = [];
   const where = {};
 
@@ -123,6 +156,8 @@ router.get("/", async (req, res) => {
   if (divisionFiltre && divisionFiltre !== "TOUS") {
     where.division = divisionFiltre;
   }
+  const typePersoFiltre = entierPositif(documentType);
+  if (typePersoFiltre) where.idDocumentType = typePersoFiltre;
   const motifFiltre = entierPositif(motif);
   if (motifFiltre) where.etatDeBesoin = { idMotif: motifFiltre };
   const recherche = valeurOuIndefini(search);
@@ -316,21 +351,87 @@ router.post("/demande-domaine", async (req, res) => {
   res.status(201).json(document);
 });
 
+router.post("/libres", async (req, res) => {
+  const body = req.body;
+  const reference = String(body.reference || "").trim();
+  const version = body.version || "V1";
+  const typeDocument = body.typeDocument || "ARRIVEE";
+  const division = body.division || "DIV1";
+  const statut = body.statut || "EN_COURS";
+  const idDocumentType = Number(body.idDocumentType);
+
+  if (!reference) throw httpError(400, "La référence est requise.");
+  if (!VERSIONS.has(version)) throw httpError(400, "Version invalide.");
+  if (!TYPES_DOCUMENT.has(typeDocument)) throw httpError(400, "Type de document invalide.");
+  if (!DIVISIONS.has(division)) throw httpError(400, "Division invalide.");
+  if (!STATUTS_DOCUMENT.has(statut)) throw httpError(400, "Statut invalide.");
+  if (!idDocumentType) throw httpError(400, "Choisissez un type de document.");
+
+  const type = await prisma.documentType.findUnique({
+    where: { idDocumentType },
+    include: { champs: { orderBy: { ordre: "asc" } } },
+  });
+  if (!type || !type.actif) throw httpError(400, "Type de document introuvable ou inactif.");
+
+  const liens = Array.isArray(body.liens) ? body.liens : [];
+
+  const document = await prisma.$transaction(async (tx) => {
+    const doc = await tx.document.create({
+      data: {
+        reference,
+        version,
+        typeDocument,
+        typeFichier: "AUTRE",
+        statut,
+        division,
+        idDocumentType,
+      },
+    });
+    await enregistrerValeurs(tx, doc.idDocument, idDocumentType, body.valeurs);
+    for (const lien of liens) {
+      await creerLien(tx, {
+        idRelationType: lien.idRelationType,
+        idDocumentSource: lien.inverse ? lien.idDocumentCible : doc.idDocument,
+        idDocumentCible: lien.inverse ? doc.idDocument : lien.idDocumentCible,
+      });
+    }
+    return tx.document.findUnique({ where: { idDocument: doc.idDocument }, include: detailInclude });
+  });
+
+  res.status(201).json(document);
+});
+
 router.patch("/:id", async (req, res) => {
   const id = Number(req.params.id);
   const body = req.body;
   const data = {};
   if (body.reference) data.reference = String(body.reference).trim();
-  if (body.statut) data.statut = body.statut;
-  if (body.typeDocument) data.typeDocument = body.typeDocument;
-  if (body.version) data.version = body.version;
-  if (body.division) data.division = body.division;
+  if (body.statut) {
+    if (!STATUTS_DOCUMENT.has(body.statut)) throw httpError(400, "Statut invalide.");
+    data.statut = body.statut;
+  }
+  if (body.typeDocument) {
+    if (!TYPES_DOCUMENT.has(body.typeDocument)) throw httpError(400, "Type de document invalide.");
+    data.typeDocument = body.typeDocument;
+  }
+  if (body.version) {
+    if (!VERSIONS.has(body.version)) throw httpError(400, "Version invalide.");
+    data.version = body.version;
+  }
+  if (body.division) {
+    if (!DIVISIONS.has(body.division)) throw httpError(400, "Division invalide.");
+    data.division = body.division;
+  }
+  if (body.idDocumentType !== undefined) {
+    data.idDocumentType = body.idDocumentType ? Number(body.idDocumentType) : null;
+  }
 
   const existing = await prisma.document.findUnique({
     where: { idDocument: id },
     select: {
       typeDocument: true,
       division: true,
+      idDocumentType: true,
       etatDeBesoin: { select: { idEtat: true } },
       demandeDomaine: { select: { idDemande: true } },
     },
@@ -426,6 +527,15 @@ router.patch("/:id", async (req, res) => {
       await tx.demandeDomaine.update({ where: { idDemande: ddId }, data: ddData });
     }
 
+    const typeId = data.idDocumentType !== undefined ? data.idDocumentType : existing.idDocumentType;
+    if (typeId !== existing.idDocumentType) {
+      await tx.valeurChamp.deleteMany({ where: { idDocument: id } });
+    }
+    if (body.valeurs !== undefined) {
+      if (!typeId) throw httpError(400, "Choisissez un type de document pour renseigner ses champs.");
+      await enregistrerValeurs(tx, id, typeId, body.valeurs);
+    }
+
     return tx.document.update({ where: { idDocument: id }, data, include: detailInclude });
   });
 
@@ -446,6 +556,23 @@ router.delete("/:id", async (req, res) => {
     }
   }
   await prisma.document.delete({ where: { idDocument: id } });
+  res.status(204).end();
+});
+
+router.post("/:id/liens", async (req, res) => {
+  const id = Number(req.params.id);
+  const lien = await prisma.$transaction((tx) =>
+    creerLien(tx, {
+      idRelationType: req.body.idRelationType,
+      idDocumentSource: id,
+      idDocumentCible: req.body.idDocumentCible,
+    }),
+  );
+  res.status(201).json(lien);
+});
+
+router.delete("/liens/:idLien", async (req, res) => {
+  await prisma.lienDocument.delete({ where: { idLien: Number(req.params.idLien) } });
   res.status(204).end();
 });
 

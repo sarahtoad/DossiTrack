@@ -1,6 +1,6 @@
-# Gestion DSTSR
+# DossiTrack
 
-Application de bureau de gestion documentaire et de suivi du parc informatique du département **DM / DSTSR**.
+Application de bureau de gestion documentaire et de suivi du parc informatique.
 
 Elle remplace les fichiers Excel et les dossiers papier : états de besoin, demandes de domaine, fiches d'intervention, fiches de formatage, inventaire des ordinateurs et fichier du personnel.
 
@@ -9,10 +9,10 @@ L'application est **locale** : chaque PC garde ses propres données, dans son pr
 | | |
 |---|---|
 | **Version** | 1.0.0 |
-| **Base de données** | SQLite (fichier unique, 17 tables) |
+| **Base de données** | SQLite (fichier unique, 22 tables) |
 | **Application** | Windows 10 / 11, installation en un clic |
-| **Installation** | `dist\Gestion-DSTSR-Setup-1.0.0.exe` |
-| **Version portable** | `dist\Gestion-DSTSR-Portable-1.0.0.exe` |
+| **Installation** | `dist\DossiTrack-Setup-1.0.0.exe` |
+| **Version portable** | `dist\DossiTrack-Portable-1.0.0.exe` |
 
 ---
 
@@ -65,6 +65,8 @@ Trois statuts possibles, du début à la fin :
 
 Chaque document peut porter des pièces jointes (état de besoin, demande de domaine, fiche d'intervention, fiche de formatage, décharge, facture, autre).
 
+En complément des deux modules spécialisés, **DossiTrack permet de définir ses propres types de documents**, avec des champs personnalisés (texte, texte long, nombre, date, oui/non, liste de valeurs) et des relations configurables entre types (unidirectionnelles ou bidirectionnelles, 1 lien max ou liens multiples). Voir la section « Configuration des documents » ci-dessous.
+
 ### Interventions
 
 Une **fiche d'intervention** décrit une intervention technique sur un poste ou un matériel. Elle est **toujours rattachée à un état de besoin** : c'est la demande qui justifie l'intervention.
@@ -99,6 +101,18 @@ La liste des motifs qui justifient un état de besoin. Un motif actif ou inactif
 
 Tous les documents traités, regroupés et consultables, sans distinction de statut.
 
+### Configuration des documents
+
+Le menu `Configuration` permet de créer et gérer sans code :
+
+- **Types de documents** : nom, code, description, couleur, activation.
+- **Champs personnalisés** par type : libellé, clé générée automatiquement, type de valeur, liste d'options, caractère obligatoire, ordre d'affichage.
+- **Relations entre types** : type source, type cible, libellé, sens (unidirectionnel ou bidirectionnel), cardinalité (un seul lien ou plusieurs).
+
+Un type inactif ne peut plus être utilisé pour créer de nouveaux documents ; les documents existants restent consultables. La suppression d'un type utilisé est refusée : il faut le désactiver.
+
+Pour créer un document personnalisé : `Nouveau document` → `Document personnalisé`, ou directement `Document personnalisé` dans la barre latérale. Les champs et les liens sont également modifiables depuis la fiche du document.
+
 ---
 
 ## 2. Vue d'ensemble en 30 secondes
@@ -124,7 +138,7 @@ L'application est composée de trois morceaux qui travaillent ensemble :
 ┌─────────────────────────────────────────────────────┐
 │  Base de données (SQLite)                            │
 │                                                     │
-│   Un seul fichier : 17 tables                        │
+│   Un seul fichier : 22 tables                        │
 │   Aucun serveur de base de données à installer      │
 └─────────────────────────────────────────────────────┘
 ```
@@ -137,12 +151,12 @@ L'application est composée de trois morceaux qui travaillent ensemble :
 
 ### Pour l'utilisateur final (aucune compétence technique requise)
 
-1. Copier `Gestion-DSTSR-Setup-1.0.0.exe` sur le PC.
+1. Copier `DossiTrack-Setup-1.0.0.exe` sur le PC.
 2. Double-cliquer dessus.
 3. Accepter l'installation (aucune option à changer).
 4. L'application apparaît dans le menu **Démarrer**.
 
-L'application **ne supprime pas vos données** lors d'une réinstallation : la base et les fichiers restent dans `%APPDATA%\DSTSR`.
+L'application **ne supprime pas vos données** lors d'une réinstallation : la base et les fichiers restent dans `%APPDATA%\DossiTrack`.
 
 ### Pour le développeur
 
@@ -174,7 +188,7 @@ Ordre recommandé le premier jour d'utilisation :
 Toutes les données sont stockées dans un seul dossier, caché dans le profil Windows de l'utilisateur :
 
 ```
-C:\Users\<votre-nom>\AppData\Roaming\DSTSR\
+C:\Users\<votre-nom>\AppData\Roaming\DossiTrack\
 ├── data\
 │   ├── dev.db            ← la base de données complète
 │   └── uploads\          ← les pièces jointes
@@ -184,22 +198,22 @@ C:\Users\<votre-nom>\AppData\Roaming\DSTSR\
 
 ### Sauvegarder ses données
 
-Copier le dossier `%APPDATA%\DSTSR\data` suffit. Pour une sauvegarde datée :
+Copier le dossier `%APPDATA%\DossiTrack\data` suffit. Pour une sauvegarde datée :
 
 ```bash
-xcopy "%APPDATA%\DSTSR\data" "D:\Sauvegardes\DSTSR-%DATE:~10,4%-%DATE:~7,2%\" /E /I
+xcopy "%APPDATA%\DossiTrack\data" "D:\Sauvegardes\DossiTrack-%DATE:~10,4%-%DATE:~7,2%\" /E /I
 ```
 
 ### Transférer ses données vers un autre PC
 
-1. Sur l'ancien PC : copier `%APPDATA%\DSTSR\data`.
-2. Sur le nouveau PC : installer l'application, la fermer, puis déposer le dossier `data` dans `%APPDATA%\DSTSR\`.
+1. Sur l'ancien PC : copier `%APPDATA%\DossiTrack\data`.
+2. Sur le nouveau PC : installer l'application, la fermer, puis déposer le dossier `data` dans `%APPDATA%\DossiTrack\`.
 
 Les migrations s'appliquent automatiquement au premier démarrage.
 
 ### Ce qu'il ne faut jamais faire
 
-- Ne pas supprimer `%APPDATA%\DSTSR` : c'est toute la base.
+- Ne pas supprimer `%APPDATA%\DossiTrack` : c'est toute la base.
 - Ne pas déplacer `dev.db` seul, il faut `uploads\` avec.
 - Ne pas éditer `dev.db` avec Excel ou un éditeur de texte pendant que l'application est ouverte.
 
@@ -208,16 +222,17 @@ Les migrations s'appliquent automatiquement au premier démarrage.
 ## 6. Structure du projet
 
 ```
-gestion-dstsr/
+dossitrack/
 ├── package.json          Configuration de l'application de bureau (version, scripts, electron-builder)
 ├── main.js               Point d'entrée Electron : fenêtre, serveur local, arrêt propre
 ├── backend/              Le serveur et la base de données
 │   ├── index.js          Serveur Express, API, fichiers joints, fichiers statiques
 │   ├── prisma/
-│   │   ├── schema.prisma Les 17 modèles et les 16 énumérations
+│   │   ├── schema.prisma Les 22 modèles et les 16 énumérations
 │   │   └── migrations/   Historique des 12 migrations
 │   ├── src/
-│   │   ├── routes/       documents, employes, interventions, motifs, ordinateurs
+│   │   ├── routes/       document-types, documents, employes, interventions, motifs, ordinateurs
+│   │   ├── documentConfig.js Validation des champs, valeurs et relations
 │   │   ├── migrate.js    Applique les migrations (version incluse dans l'exécutable)
 │   │   ├── paths.js      Emplacement des données, uploads et journaux
 │   │   └── prisma.js     Connexion à la base
@@ -225,9 +240,9 @@ gestion-dstsr/
 │   └── uploads/          Pièces jointes en développement
 ├── frontend/             L'interface
 │   ├── src/
-│   │   ├── pages/        Les 14 pages
+│   │   ├── pages/        Les 16 pages
 │   │   ├── components/   ui/ (composants réutilisables), layout/, selectors/
-│   │   ├── services/     Les 5 services qui appellent l'API
+│   │   ├── services/     Les 8 services qui appellent l'API
 │   │   ├── schemas/      Validation des formulaires (zod)
 │   │   ├── types/        Les types TypeScript
 │   │   ├── constants.ts  Listes partagées (divisions, statuts…)
@@ -309,8 +324,8 @@ Cette commande enchaîne 3 étapes :
 
 | Fichier | Usage |
 |---|---|
-| `Gestion-DSTSR-Setup-1.0.0.exe` | L'installateur, à distribuer |
-| `Gestion-DSTSR-Portable-1.0.0.exe` | Sans installation, à lancer d'une clé USB |
+| `DossiTrack-Setup-1.0.0.exe` | L'installateur, à distribuer |
+| `DossiTrack-Portable-1.0.0.exe` | Sans installation, à lancer d'une clé USB |
 
 Comptez **3 à 5 minutes**, et environ **155 Mo** par fichier (voir [Limites connues](#17-limites-connues) pour comprendre pourquoi).
 
@@ -388,7 +403,7 @@ La **référence** est générée automatiquement, par exemple `EDB-2026-0001`.
 
 `Documents` → ouvrir le document. Le bouton de statut permet de passer de `EN_COURS` à `TRAITER` ou `REFUSER`. Une fois `TRAITER`, le document devient consultable dans `Archives`.
 
-> Un **document de départ** appartient toujours à la **division DSTSR** : le champ Division est verrouillé sur `DSTSR (seule)`, et le serveur refuse toute autre valeur.
+> Un **document de départ** appartient toujours à la **division principale (`DIV1`)** : le champ Division est verrouillé sur `DIV1`, et le serveur refuse toute autre valeur.
 
 ### Créer une intervention
 
@@ -445,7 +460,7 @@ L'utilisateur remplit le formulaire d'un état de besoin et clique sur **Enregis
 ```
 1. Le navigateur intercepte le clic
 2. documentService.createEtatDeBesoin(...) envoie un POST /api/documents/etat-de-besoin
-3. Le serveur vérifie les règles métier (départ = DSTSR, statut valide, champs obligatoires)
+3. Le serveur vérifie les règles métier (départ = DIV1, statut valide, champs obligatoires)
 4. Prisma écrit dans dev.db et un fichier est enregistré dans uploads\
 5. Le serveur répond en JSON avec le document créé
 6. L'interface affiche le document et son identifiant
@@ -475,19 +490,19 @@ L'utilisateur remplit le formulaire d'un état de besoin et clique sur **Enregis
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `DATABASE_URL` | Chemin de la base SQLite | base dans le dossier de l'utilisateur |
-| `DSTSR_HOME` | Racine des données, uploads et journaux | `%APPDATA%\DSTSR` |
+| `APP_DATA_DIR` | Racine des données, uploads et journaux | `%APPDATA%\DossiTrack` |
 | `PORT` | Port du serveur | `3000` |
-| `DSTSR_PORT` | Port imposé par Electron au serveur | choisi au démarrage |
-| `DSTSR_NODE` | Exécutable Node embarqué | inclus dans l'exécutable |
-| `DSTSR_PARENT_PID` | PID d'Electron, pour l'arrêt propre | absent en développement |
+| `APP_PORT` | Port imposé par Electron au serveur | choisi au démarrage |
+| `APP_NODE` | Exécutable Node embarqué | inclus dans l'exécutable |
+| `APP_PARENT_PID` | PID d'Electron, pour l'arrêt propre | absent en développement |
 
 ---
 
 ## 12. La base de données
 
-17 tables, 16 énumérations, 12 migrations déjà appliquées.
+22 tables, 16 énumérations, 12 migrations déjà appliquées.
 
-### Les 17 modèles
+### Les 22 modèles
 
 | Modèle | Rôle |
 |---|---|
@@ -508,13 +523,18 @@ L'utilisateur remplit le formulaire d'un état de besoin et clique sur **Enregis
 | `Ordinateur` | Un ordinateur du parc |
 | `StockageOrdinateur` | Un disque d'un ordinateur (plusieurs possibles) |
 | `Affectation` | Le lien entre un employé et un ordinateur, sur une période |
+| `DocumentType` | Type de document configurable : nom, code, couleur, actif |
+| `ChampDocument` | Champ personnalisé d'un type : clé, libellé, type, options, obligatoire, ordre |
+| `ValeurChamp` | Valeur saisie pour un champ personnalisé sur un document |
+| `RelationType` | Relation configurable entre deux types : libellé, sens, cardinalité |
+| `LienDocument` | Lien concret entre deux documents selon une relation configurée |
 
 ### Les 16 énumérations
 
 | Énumération | Valeurs |
 |---|---|
 | `TypeDocument` | `ARRIVEE`, `DEPART` |
-| `Division` | `DPAN`, `DSTSR`, `DMT`, `DAG`, `DMG`, `DFC`, `DDA`, `DRHF`, `DSNR`, `DR`, `DTC`, `DEQM`, `DGPMN` |
+| `Division` | `DIV1`, `DIV2`, `DIV3`, `DIV4`, `DIV5`, `DIV6`, `DIV7`, `DIV8`, `DIV9`, `DIV10`, `DIV11`, `DIV12`, `DIV13` |
 | `StatutDocument` | `EN_COURS`, `TRAITER`, `REFUSER` |
 | `TypeFichier` | `ETAT_DE_BESOIN`, `DEMANDE_DOMAINE`, `FICHE_INTERVENTION`, `FIXHE_FORMATAGE`, `DECHARGE`, `FACTURE`, `AUTRE` |
 | `RaisonChangement` | `EXPIRATION`, `SECURITE`, `OMISSION`, `AUTRE` |
@@ -583,7 +603,7 @@ Une migration appliquée sur un PC est irréversible dans le cas général : con
 | `20261001120000_etat_besoin_date_reception` | Date de réception sur l'état de besoin |
 | `20261001130000_formatage_employe` | Employé sur le formatage |
 | `20261001140000_stockage_ordinateur` | Plusieurs stockages par ordinateur |
-| `20261002000000_division_dic_vers_dfc` | Correction : `DIC` remplacé par `DFC` |
+| `20261002000000_configurable_documents` | Types de documents, champs, valeurs et relations configurables |
 
 ---
 
@@ -604,15 +624,34 @@ Le serveur répond en JSON. Toutes les requêtes sont relatives à `/api`.
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| `GET` | `/` | Liste paginée et filtrée (type, statut, division, motif, employé, dates, recherche) |
+| `GET` | `/` | Liste paginée et filtrée (type, statut, division, `documentType`, motif, employé, dates, recherche) |
 | `GET` | `/meta` | Compteurs du tableau de bord |
-| `GET` | `/:id` | Détail d'un document, avec ses fichiers et ses données |
+| `GET` | `/:id` | Détail d'un document, avec ses fichiers, champs et liens |
 | `POST` | `/etat-de-besoin` | Crée un état de besoin avec ses lignes et ses fichiers |
 | `POST` | `/demande-domaine` | Crée une demande de domaine |
-| `PATCH` | `/:id` | Modifie un document (statut ou champs) |
+| `POST` | `/libres` | Crée un document d'un type configuré, avec valeurs et liens |
+| `PATCH` | `/:id` | Modifie un document (statut, champs, type configuré ou valeurs) |
 | `DELETE` | `/:id` | Supprime un document et ses fichiers |
+| `POST` | `/:id/liens` | Ajoute un lien vers un autre document |
+| `DELETE` | `/liens/:idLien` | Supprime un lien |
 | `POST` | `/:id/fichiers` | Ajoute une pièce jointe |
 | `DELETE` | `/fichiers/:idFichier` | Supprime une pièce jointe |
+
+### Configuration — `/api/document-types`, `/api/champs`, `/api/relation-types`
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| `GET` | `/api/document-types` | Liste des types (filtre `actif`), avec champs et compteurs |
+| `POST` | `/api/document-types` | Crée un type (champs initiaux possibles) |
+| `PATCH` | `/api/document-types/:id` | Modifie un type (nom, description, couleur, actif) |
+| `DELETE` | `/api/document-types/:id` | Supprime un type non utilisé |
+| `POST` | `/api/document-types/:id/champs` | Ajoute un champ à un type |
+| `PATCH` | `/api/champs/:id` | Modifie un champ |
+| `DELETE` | `/api/champs/:id` | Supprime un champ et ses valeurs |
+| `GET` | `/api/relation-types` | Liste des relations (filtre `actif`) |
+| `POST` | `/api/relation-types` | Crée une relation entre deux types |
+| `PATCH` | `/api/relation-types/:id` | Modifie une relation |
+| `DELETE` | `/api/relation-types/:id` | Supprime une relation et ses liens |
 
 ### Interventions — `/api/interventions`
 
@@ -670,9 +709,9 @@ Le serveur répond en JSON. Toutes les requêtes sont relatives à `/api`.
 
 React + TypeScript + Vite, avec Tailwind CSS pour le style.
 
-### Les 15 routes et la redirection par défaut
+### Les 17 routes et la redirection par défaut
 
-14 pages distinctes : la page de création d'intervention sert aussi à la modification.
+16 pages distinctes : la page de création d'intervention sert aussi à la modification.
 
 | Route | Page | Rôle |
 |---|---|---|
@@ -681,7 +720,8 @@ React + TypeScript + Vite, avec Tailwind CSS pour le style.
 | `/documents/nouveau` | Nouveau document | Choix du type de document |
 | `/documents/nouveau/etat-de-besoin` | Créer un état de besoin | Formulaire complet |
 | `/documents/nouveau/demande-domaine` | Créer une demande de domaine | Formulaire complet |
-| `/documents/:id` | Détail d'un document | Consultation et changement de statut |
+| `/documents/nouveau/personnalise` | Créer un document personnalisé | Type configurable, champs et liens |
+| `/documents/:id` | Détail d'un document | Consultation, champs, liens et statut |
 | `/documents/:id/modifier` | Modifier un document | Modification avec historique |
 | `/interventions` | Interventions | Liste des interventions |
 | `/interventions/nouveau` | Créer une intervention | Formulaire complet |
@@ -691,9 +731,10 @@ React + TypeScript + Vite, avec Tailwind CSS pour le style.
 | `/employes` | Employés | Fichier du personnel |
 | `/motifs` | Motifs | Motifs d'état de besoin |
 | `/archives` | Archives | Documents traités |
+| `/configuration` | Configuration des documents | Types, champs et relations configurables |
 | `*` | — | Redirige vers l'accueil |
 
-### Les 11 composants réutilisables
+### Les 12 composants réutilisables
 
 | Composant | Rôle |
 |---|---|
@@ -707,11 +748,12 @@ React + TypeScript + Vite, avec Tailwind CSS pour le style.
 | `states.tsx` | États vides, chargement, erreur |
 | `MissingSignatures.tsx` | Alerte sur les signatures manquantes |
 | `AncienneValeur.tsx` | Affiche la valeur avant modification |
+| `ChampControl.tsx` | Saisie d'un champ personnalisé selon son type |
 | `layout/` | Barre latérale, en-tête, navigation |
 
-### Les 5 services
+### Les 8 services
 
-Chaque service regroupe les appels d'API d'un module : `documentService`, `interventionService`, `ordinateurService`, `employeService`, `motifService`. Les pages n'appellent jamais l'API directement.
+Chaque service regroupe les appels d'API d'un module : `documentService`, `documentTypeService`, `champService`, `relationTypeService`, `interventionService`, `ordinateurService`, `employeService`, `motifService`. Les pages n'appellent jamais l'API directement.
 
 ### Les conventions
 
@@ -728,7 +770,7 @@ Les règles appliquées par le serveur, à connaître :
 
 | Règle | Effet |
 |---|---|
-| Un document de départ appartient **toujours** à la division DSTSR | Toute autre division est refusée avec un message explicite |
+| Un document de départ appartient **toujours** à la division principale (`DIV1`) | Toute autre division est refusée avec un message explicite |
 | Les seuls statuts possibles sont `EN_COURS`, `TRAITER`, `REFUSER` | Toute autre valeur est rejetée |
 | Un motif déjà utilisé par un état de besoin ne peut pas être supprimé | Le supprimer renverrait une erreur : le désactiver suffit |
 | Un numéro de série est unique et obligatoire | Un doublon est refusé |
@@ -748,7 +790,7 @@ Les règles appliquées par le serveur, à connaître :
 ### Le journal technique
 
 ```
-%APPDATA%\DSTSR\logs\serveur.log
+%APPDATA%\DossiTrack\logs\serveur.log
 ```
 
 C'est le fichier à envoyer en premier pour toute demande d'aide. Il contient les erreurs détaillées, avec leur origine.
@@ -758,9 +800,9 @@ C'est le fichier à envoyer en premier pour toute demande d'aide. Il contient le
 | Symptôme | Cause probable | Solution |
 |---|---|---|
 | « Le port 3000 est déjà utilisé » | Un autre programme occupe le port, ou une instance de l'application traîne | Fermer l'application, puis relancer. Si l'erreur persiste, l'application cherche un autre port automatiquement |
-| Page blanche au démarrage | Le serveur n'a pas démarré | Consulter `serveur.log`, vérifier que l'Antivirus ne bloque pas `Gestion DSTSR.exe` |
-| « Impossible de créer le fichier de base de données » | Le dossier `%APPDATA%\DSTSR\data` est en lecture seule | Vérifier les droits du dossier |
-| Base créée mais vide après réinstallation | La base a été supprimée entre-temps | Restaurer une sauvegarde de `%APPDATA%\DSTSR\data` |
+| Page blanche au démarrage | Le serveur n'a pas démarré | Consulter `serveur.log`, vérifier que l'Antivirus ne bloque pas `DossiTrack.exe` |
+| « Impossible de créer le fichier de base de données » | Le dossier `%APPDATA%\DossiTrack\data` est en lecture seule | Vérifier les droits du dossier |
+| Base créée mais vide après réinstallation | La base a été supprimée entre-temps | Restaurer une sauvegarde de `%APPDATA%\DossiTrack\data` |
 | Pièce jointe introuvable | Le dossier `uploads` a été supprimé ou déplacé | Ne jamais déplacer `uploads` seul |
 | Un motif ne s'affiche pas dans le formulaire | Le motif est désactivé | Le réactiver dans `Motifs` |
 | Erreur « numéro de série déjà utilisé » | Doublon dans l'inventaire | Chercher l'ordinateur existant, ou corriger la saisie |
@@ -825,8 +867,8 @@ Ce n'est pas un bug. `better-sqlite3` est compilé pour Node.js et ne fonctionne
 
 | Question | Réponse |
 |---|---|
-| Comment l'installer ? | Double-clic sur `Gestion-DSTSR-Setup-1.0.0.exe` |
-| Où sont mes données ? | `%APPDATA%\DSTSR\data` |
+| Comment l'installer ? | Double-clic sur `DossiTrack-Setup-1.0.0.exe` |
+| Où sont mes données ? | `%APPDATA%\DossiTrack\data` |
 | Comment les sauvegarder ? | Copier le dossier `data` |
 | Comment la mettre à jour ? | Fermer l'application, relancer le nouvel installateur |
 | Comment rajouter un champ ? | Modifier `schema.prisma`, puis `npx prisma migrate dev --name ...` |

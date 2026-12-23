@@ -2,12 +2,14 @@ import type { ReactNode } from 'react'
 
 export function Field({
   label,
+  subtitle,
   error,
   required = false,
   children,
   className = '',
 }: {
   label: string
+  subtitle?: string
   error?: string
   required?: boolean
   children: ReactNode
@@ -19,6 +21,7 @@ export function Field({
         {label}
         {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
+      {subtitle && <p className="mb-1 text-xs text-slate-500">{subtitle}</p>}
       <div className={error ? '[&_input]:border-rose-400 [&_select]:border-rose-400 [&_textarea]:border-rose-400' : ''}>
         {children}
       </div>

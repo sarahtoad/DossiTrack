@@ -102,7 +102,7 @@ export default function DashboardPage() {
     <div>
       <PageHeader
         title="Tableau de bord"
-        subtitle="Vue d'ensemble de la gestion documentaire du département DM"
+        subtitle="Vue d'ensemble de la gestion documentaire"
         actions={
           <Link to="/documents/nouveau">
             <Button>

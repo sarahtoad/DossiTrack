@@ -7,7 +7,7 @@ const { spawn } = require("child_process");
 const ETAPE = path.join(__dirname, "..", "build", "app");
 const runtime = path.join(ETAPE, "runtime", "node.exe");
 const serveur = path.join(ETAPE, "server");
-const donnees = fs.mkdtempSync(path.join(os.tmpdir(), "dstsr-smoke-"));
+const donnees = fs.mkdtempSync(path.join(os.tmpdir(), "dossitrack-smoke-"));
 
 function requete(chemin) {
   return new Promise((resolve, reject) => {
@@ -28,7 +28,7 @@ function requete(chemin) {
     windowsHide: true,
     env: {
       ...process.env,
-      DSTSR_HOME: donnees,
+      APP_DATA_DIR: donnees,
       DATABASE_URL: `file:${path.join(donnees, "data", "dev.db")}`,
       PORT: "3987",
     },

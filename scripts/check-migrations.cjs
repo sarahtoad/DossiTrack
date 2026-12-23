@@ -2,7 +2,7 @@
 const os = require("os");
 const path = require("path");
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gt-migrate-"));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dossitrack-migrate-"));
 const db = path.join(tmp, "dev.db");
 process.env.DATABASE_URL = `file:${db}`;
 

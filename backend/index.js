@@ -13,6 +13,10 @@ app.use(express.json({ limit: "25mb" }));
 
 app.use("/api/health", (_req, res) => res.json({ status: "ok" }));
 app.use("/api/motifs", require("./src/routes/motifs"));
+const documentTypes = require("./src/routes/document-types");
+app.use("/api/document-types", documentTypes.router);
+app.use("/api/champs", documentTypes.champsRouter);
+app.use("/api/relation-types", documentTypes.relationsRouter);
 app.use("/api/documents", require("./src/routes/documents"));
 app.use("/api/interventions", require("./src/routes/interventions"));
 app.use("/api/employes", require("./src/routes/employes"));

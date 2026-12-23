@@ -6,7 +6,9 @@ import DocumentDetailPage from './pages/Documents/DocumentDetailPage'
 import EditDocumentPage from './pages/Documents/EditDocumentPage'
 import CreateEtatDeBesoinPage from './pages/Documents/CreateEtatDeBesoinPage'
 import CreateDemandeDomainePage from './pages/Documents/CreateDemandeDomainePage'
+import CreateDocumentLibrePage from './pages/Documents/CreateDocumentLibrePage'
 import NouveauDocumentPage from './pages/Documents/NouveauDocumentPage'
+import ConfigurationPage from './pages/Configuration/ConfigurationPage'
 import InterventionsPage from './pages/Interventions/InterventionsPage'
 import InterventionDetailPage from './pages/Interventions/InterventionDetailPage'
 import CreateInterventionPage from './pages/Interventions/CreateInterventionPage'
@@ -25,6 +27,7 @@ export default function App() {
           <Route path="/documents/nouveau" element={<NouveauDocumentPage />} />
           <Route path="/documents/nouveau/etat-de-besoin" element={<CreateEtatDeBesoinPage />} />
           <Route path="/documents/nouveau/demande-domaine" element={<CreateDemandeDomainePage />} />
+          <Route path="/documents/nouveau/personnalise" element={<CreateDocumentLibrePage />} />
           <Route path="/documents/:id" element={<DocumentDetailPage />} />
           <Route path="/documents/:id/modifier" element={<EditDocumentPage />} />
           <Route path="/interventions" element={<InterventionsPage />} />
@@ -35,6 +38,7 @@ export default function App() {
           <Route path="/employes" element={<EmployesPage />} />
           <Route path="/motifs" element={<MotifsPage />} />
           <Route path="/archives" element={<ArchivesPage />} />
+          <Route path="/configuration" element={<ConfigurationPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

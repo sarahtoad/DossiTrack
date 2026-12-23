@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Monitor,
+  Settings2,
   Users,
   Wrench,
 } from 'lucide-react'
@@ -19,13 +20,18 @@ const nav = [
   { to: '/employes', label: 'Employes', icon: Users, end: false },
   { to: '/motifs', label: 'Motifs', icon: ListChecks, end: false },
   { to: '/archives', label: 'Archives', icon: Archive, end: false },
+  { to: '/configuration', label: 'Configuration', icon: Settings2, end: false },
 ]
 
-const createLinks = [{ to: '/documents/nouveau', label: 'Nouveau document' }]
+const createLinks = [
+  { to: '/documents/nouveau', label: 'Nouveau document' },
+  { to: '/documents/nouveau/personnalise', label: 'Document personnalisé' },
+]
 
 const pageNames: Array<{ match: RegExp; name: string }> = [
   { match: /^\/documents\/nouveau\/etat-de-besoin/, name: "Nouvel etat de besoin" },
   { match: /^\/documents\/nouveau\/demande-domaine/, name: 'Nouvelle demande de mot de passe domaine' },
+  { match: /^\/documents\/nouveau\/personnalise/, name: 'Nouveau document personnalisé' },
   { match: /^\/documents\/nouveau/, name: 'Nouveau document' },
   { match: /^\/documents\/\d+/, name: 'Detail du document' },
   { match: /^\/documents/, name: 'Documents' },
@@ -36,6 +42,7 @@ const pageNames: Array<{ match: RegExp; name: string }> = [
   { match: /^\/employes/, name: 'Employes' },
   { match: /^\/motifs/, name: 'Motifs' },
   { match: /^\/archives/, name: 'Archives' },
+  { match: /^\/configuration/, name: 'Configuration des documents' },
 ]
 
 function sidebarItemClass({ isActive }: { isActive: boolean }): string {
@@ -62,11 +69,11 @@ export function AppLayout() {
       <aside className="fixed inset-y-0 left-0 z-30 flex w-60 flex-col bg-slate-900">
         <div className="flex h-16 items-center gap-2 border-b border-slate-800 px-5">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-blue-700 text-sm font-bold text-white">
-            GD
+            DT
           </span>
           <div className="leading-tight">
-            <p className="text-sm font-semibold text-white">Gestion Docs</p>
-            <p className="text-xs text-slate-400">Document management</p>
+            <p className="text-sm font-semibold text-white">DossiTrack</p>
+            <p className="text-xs text-slate-400">Gestion documentaire</p>
           </div>
         </div>
 
@@ -89,7 +96,7 @@ export function AppLayout() {
         </nav>
 
         <div className="border-t border-slate-800 px-5 py-3 text-xs text-slate-500">
-          Local desktop application
+          Application locale
         </div>
       </aside>
 
